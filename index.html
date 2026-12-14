@@ -1887,7 +1887,494 @@ function createCrystalTree() {
     g.restore();
     return light;
   }
-  return {draw, observeFrame, duration:end};
+  return {draw, observeFrame, duration:end, get quality() { return level; }};
+}
+
+</script>
+    <script>
+// Coordinates are relative to the front corner on the ground. The lid and
+// the inner light are independent so the box can open without redrawing it.
+function createRosePresent() {
+  const satin = ["#8b375e", "#e57d9e", "#ffd7e5", "#d7668e", "#a03e6b"];
+  const stops = (gradient, colors) => {
+    colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color));
+    return gradient;
+  };
+  function layer(paint) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 144 * 3;
+    canvas.height = 112 * 3;
+    const g = canvas.getContext("2d");
+    g.setTransform(3, 0, 0, 3, 216, 324);
+    paint(g);
+    return canvas;
+  }
+  function fill(g, path, color, edge) {
+    const p = new Path2D(path);
+    g.fillStyle = color;
+    g.fill(p);
+    if (edge) {
+      g.strokeStyle = edge;
+      g.lineWidth = .85;
+      g.stroke(p);
+    }
+  }
+  function band(g, x, h) {
+    g.fillStyle = stops(g.createLinearGradient(x, 0, x + 10, 0), satin);
+    g.fillRect(x, 0, 10, h);
+    g.fillStyle = "#ffecf499";
+    g.fillRect(x + .75, 0, .7, h);
+    g.fillRect(x + 8.5, 0, .7, h);
+  }
+  function sides(g, width, top, height) {
+    for (const side of [-1, 1]) {
+      g.save();
+      g.transform(side, -11 / width, 0, 1, 0, top);
+      const colors = side === -1
+        ? ["#fffdfa", "#f6e7eb", "#d6bdc9", "#fbe5e6"]
+        : ["#b39cae", "#d1bcc9", "#e1ced8", "#9d8da3"];
+      g.fillStyle = stops(g.createLinearGradient(0, 0, width, height * .25), colors);
+      g.fillRect(-.25, 0, width + .25, height);
+      band(g, width / 2 - 5, height);
+      g.fillStyle = "#fffdf3bd";
+      g.fillRect(0, 0, width, 1);
+      g.fillRect(0, 0, .6, height);
+      g.fillStyle = "#57213a42";
+      g.fillRect(0, height - 1.2, width, 1.2);
+      g.restore();
+    }
+  }
+  const base = layer(g => {
+    sides(g, 48, -55, 55);
+    fill(g, "M-48 -66 L0 -77 48 -66 0 -55Z", "#ffefee", "#fffdfc");
+    fill(g, "M-43 -66 L0 -75 43 -66 0 -57Z",
+      stops(g.createLinearGradient(0, -75, 0, -57), ["#d5749c", "#fff0f6", "#fff"]));
+  });
+  const lid = layer(g => {
+    sides(g, 50, -64, 11);
+    fill(g, "M-50 -75 L0 -86 50 -75 0 -64Z",
+      stops(g.createLinearGradient(-50, -75, 50, -75), ["#facfde", "#fff", "#f0d7e2"]), "#fff8fa");
+    for (const side of [-1, 1]) {
+      g.save();
+      g.transform(side, -.22, -side, -.22, 0, -64);
+      band(g, 20, 50);
+      g.restore();
+    }
+    g.translate(0, -75);
+    for (const side of [-1, 1]) {
+      g.save();
+      g.scale(side, side === 1 ? 1 : .92);
+      fill(g, "M0 -2 Q13 -1 27 9 L18 8 16 13 Q12 6 0 2Z",
+        stops(g.createLinearGradient(9, 9, 14, -1), satin));
+      fill(g, "M0 0 C5 -10 24 -33 32 -21 C43 -5 15 0 0 2Z",
+        stops(g.createLinearGradient(14, -23, 21, 0), satin), "#ffddea");
+      fill(g, "M6 -3 C13 -9 29 -27 30 -17 Q33 -8 6 -3Z",
+        stops(g.createLinearGradient(14, -16, 29, -7), ["#fff9f6", "#903358", "#ee8fab"]));
+      fill(g, "M0 0 Q24 -5 34 -15 Q34 -4 4 2Z",
+        stops(g.createLinearGradient(3, 0, 34, -10), satin), "#ffd6e4");
+      g.restore();
+    }
+    fill(g, "M-6 -5 Q0 -9 6 -5 L5 3 Q0 6 -5 3Z",
+      stops(g.createLinearGradient(-6, -6, 6, 2), satin), "#ffe3ee");
+  });
+  const light = layer(g => {
+    g.translate(0, -65);
+    g.scale(1, .47);
+    g.fillStyle = stops(g.createRadialGradient(0, 0, 0, 0, 0, 72),
+      ["#fff", "#fff7fafe", "#ff9bcce6", "#ff78b751", "#ff559900"]);
+    g.fillRect(-72, -72, 144, 144);
+  });
+  return function draw(g, x, bottomY, width, open = 0) {
+    g.save();
+    g.translate(x, bottomY);
+    g.scale(width / 100, width / 100);
+    g.drawImage(base, -72, -108, 144, 112);
+    if (open > 0 && open < 1) {
+      g.save();
+      g.globalCompositeOperation = "lighter";
+      g.globalAlpha *= Math.min(1, open * 4) * (1 - open * open);
+      g.drawImage(light, -72, -108, 144, 112);
+      g.restore();
+    }
+    if (open < 1) {
+      g.globalAlpha *= Math.min(1, (1 - open) * 2);
+      g.translate(-open * 11, -75 - open * (62 - open * 16));
+      g.rotate(-open * .37);
+      g.drawImage(lid, -72, -33, 144, 112);
+    }
+    g.restore();
+  };
+}
+
+</script>
+    <script>
+// The rose tree has its own particle positions and timeline. Positions use
+// a 600-unit high stage; the projected skirt, ribbon and gift share its origin.
+function createRoseTree() {
+  const {sin, cos, sqrt, min, max, pow, PI} = Math, TAU = PI*2;
+  const duration = 10.72;
+  let seed = 290144;
+  const rnd = () => (seed = (Math.imul(1664525,seed)+1013904223) >>> 0)/4294967296;
+  const normal = () => (rnd()+rnd()+rnd()-1.5)*2;
+  const clamp = v => min(1,max(0,v));
+  function ease(x) {
+    x = clamp(x);
+    return x*x*(3-2*x);
+  }
+  function canvas(w,h) {
+    const c=document.createElement("canvas");
+    c.width=w;c.height=h;
+    return c;
+  }
+  function haze(colors) {
+    const c=canvas(96,96), g=c.getContext("2d");
+    const d=g.createRadialGradient(48,48,0,48,48,48);
+    colors.forEach(([r,color])=>d.addColorStop(r,color));
+    g.fillStyle=d;g.fillRect(0,0,96,96);
+    return c;
+  }
+  const pearl=haze([[0,"#fffefe"],[.09,"#fff6fb"],[.21,"#ffb8dcb0"],[.48,"#f982bd42"],[1,"#fa4a9f00"]]);
+  const mist=haze([[0,"#ffdfecbf"],[.28,"#ff94c373"],[.63,"#ef549626"],[1,"#ef549600"]]);
+  const satin=haze([[0,"#ffa3c0f0"],[.34,"#ff749ca6"],[.64,"#fc4b7b2c"],[1,"#fa4a9f00"]]);
+  const shade=haze([[0,"#0a0712"],[.52,"#090815ec"],[1,"#0a091800"]]);
+  const present=createRosePresent();
+  function flare(g,x,y,d,light) {
+    g.globalAlpha=clamp(light);
+    g.drawImage(pearl,x-d/2,y-d/2,d,d);
+    if(d<12) return;
+    g.fillStyle="#fff8f9";
+    g.beginPath();
+    g.moveTo(x-d*.42,y);g.lineTo(x-.64,y-.62);g.lineTo(x,y-d*.56);
+    g.lineTo(x+.64,y-.62);g.lineTo(x+d*.42,y);g.lineTo(x+.64,y+.62);
+    g.lineTo(x,y+d*.56);g.lineTo(x-.64,y+.62);
+    g.closePath();g.fill();
+  }
+  const ground=canvas(1620,170);
+  {
+    const g=ground.getContext("2d");
+    g.translate(810,85);g.scale(1.65,1.65);
+    for(let i=0;i<6200;i++) {
+      const a=rnd()*TAU, layer=i%4, r=layer===0 ? 33+rnd()*402 : 96*layer+normal()*11;
+      const d=.22+1.52*pow(rnd(),5);
+      g.fillStyle=i%2?"#ffe2ea":"#f892b7";
+      g.globalAlpha=(.08+.72*pow(rnd(),3))*(.75+.23*cos(a*3));
+      g.fillRect(cos(a)*r,sin(a)*r*.10+normal()*1.25,d,d);
+    }
+  }
+
+  // Separate lobes grow from a shared spine. Distance along the branch controls
+  // the droop, density of the glitter and the thickness of the illuminated edge.
+  const tiers=[[94,29],[135,52],[188,79],[250,109],[319,134],[392,161],[467,183],[519,203]];
+  const arms=[];
+  tiers.forEach(([y,r],j)=>{
+    const count=7+j*2;
+    for(let i=0;i<count;i++) arms.push({
+      y,r,j,angle:i*TAU/count+j*1.84+rnd()*.13,bend:normal()*.075,
+      length:.94+.09*rnd(),lift:normal()*(3+j*.55),
+    });
+  });
+  const count=51200;
+  const array=()=>new Float32Array(count);
+  const X=array(),Y=array(),Z=array(),power=array(),co=array(),si=array(),drift=array();
+  const cloudR=array(),cloudY=array(),cloudA=array();
+  for(let i=0;i<count;i++) {
+    const b=arms[(rnd()*arms.length)|0];
+    const hem=i%8===0, edge=i%9<3, interior=i%9===8;
+    const v=edge ? 1-.13*pow(rnd(),1.8) : pow(rnd(),.68);
+    const u=interior ? sqrt(rnd()) : b.r/203;
+    const a=interior || i%2===0 ? rnd()*TAU : b.angle+.35*v+v*v*b.bend+normal()*(edge?.056:.109);
+    const radius=hem ? 194-21*(i%16===0 ? v : 0)+normal()*7 : interior ? 191*u*sqrt(rnd()) : b.r*b.length*(.16+.84*v)+normal()*(1.5+u*3.4);
+    const y=hem ? 517-(i%16===0 ? 33*v : 0)+normal()*8 : interior ? 61+460*u : b.y + b.lift*v +
+      (v-1)*(29+.39*b.r) - (1-v)*(1-v)*u*28 + normal()*(edge ? 4+2*u : 5+8*u);
+    const taper=clamp((y-57)/26);
+    X[i]=radius*cos(a)*taper;
+    Z[i]=radius*sin(a)*taper;
+    Y[i]=max(62,y);
+    const phi=rnd()*TAU;
+    co[i]=cos(phi);si[i]=sin(phi);
+    power[i]=(hem?44:interior?17:edge?43:36)*(.34+.83*u)*(.33+1.15*rnd()+14*pow(rnd(),11));
+    drift[i]=49+159*rnd();
+    cloudR[i]=sqrt(rnd());
+    cloudY[i]=normal();
+    cloudA[i]=(i%3)*TAU/3+cloudR[i]*5.6+normal()*.39;
+  }
+  const field=canvas(1,1), blur=canvas(1,1), veil=canvas(1,1);
+  const ink=field.getContext("2d"),soft=blur.getContext("2d"),misty=veil.getContext("2d");
+  // The low intensities are rose, the hottest highlights are almost neutral.
+  const lut=new Uint32Array(2048), bytes=new Uint8ClampedArray(lut.buffer);
+  for(let i=1;i<lut.length;i++) {
+    bytes[4*i]=255*(1-Math.exp(-i/135));
+    bytes[4*i+1]=255*(1-Math.exp(-i/209));
+    bytes[4*i+2]=255*(1-Math.exp(-i/188));
+    bytes[4*i+3]=255;
+  }
+  let energy, image, pixels;
+  function reset(size) {
+    if(field.width!==size) {
+      field.width=field.height=size;
+      blur.width=blur.height=Math.ceil(size/6);
+      veil.width=veil.height=Math.ceil(size/22);
+      image=ink.createImageData(size,size);
+      pixels=new Uint32Array(image.data.buffer);
+      energy=new Float32Array(size*size);
+    } else energy.fill(0);
+  }
+  const flickerC=new Float32Array(7),flickerS=new Float32Array(7);
+  function canopy(g,k,quality,t,age,rotation,spread) {
+    if(age<2.48) return;
+    const size=Math.round(600*k*[1,.85,.71,.59][quality]);
+    reset(size);
+    k=size/600;
+    const n=Math.floor(count*[1,.91,.76,.62][quality]);
+    const wind=rotation-.37, c=cos(wind), d=sin(wind);
+    const gain=pow(k,1.78)*count/n;
+    const unfurl=ease((age-2.48)/.58), gather=ease((age-3.53)/1.49);
+    const grow=clamp((age-5.05)/2.01), line=565-550*grow;
+    const discRadius=(21+244*unfurl)*(1-.84*gather);
+    const discY=313+127*unfurl-110*gather-57*ease((age-3.06)/1.95);
+    const pull=ease((age-4.47)/.74);
+    const discLight=unfurl*(.68-.36*ease((age-2.97)/.55))*(1-ease((age-4.42)/1.3));
+    if(discLight>0){
+      const d=discRadius*2.7;
+      g.globalAlpha=discLight*1.36;
+      g.drawImage(mist,-d/2,discY-91,d,182);
+      g.drawImage(mist,-d/2,discY-57,d,114);
+    }
+    const spin=age*2.94, twirl=age*1.71;
+    const pointC=cos(t*.72), pointS=sin(t*.72);
+    for(let j=0;j<7;j++){
+      const f=t*(1.2+j*.53);
+      flickerC[j]=cos(f);flickerS[j]=sin(f);
+    }
+    for(let i=0;i<n;i++){
+      const a=co[i],b=si[i];
+      const x=X[i]*c-Z[i]*d,z=X[i]*d+Z[i]*c;
+      const sway=a*pointS+b*pointC;
+      const forming=ease((Y[i]-line+56)/78);
+      const gap=drift[i]*spread;
+      let px=x*(1-.32*spread)+gap*a+sway*1.15;
+      let py=Y[i]+z*.145+gap*b*.72+(b*pointS-a*pointC)*1.24;
+      const depth=z/(Y[i]*.39+8);
+      let value=power[i]*(1.04+.94*depth+.32*depth*depth)*(.88+.48*(a*flickerC[i%7]+b*flickerS[i%7]))*(1-spread*.6);
+      if(forming<1){
+        if(pull<1){
+          const r=cloudR[i]*discRadius;
+          const f=cloudA[i]+spin-twirl*cloudR[i]*.7;
+          const xx=cos(f)*r, yy=discY+sin(f)*r*.23+cloudY[i]*(11+26*gather);
+          px=xx+(px-xx)*pull;
+          py=yy+(py-yy)*pull;
+        } else if(!forming && !discLight) continue;
+        const reach=1-forming;
+        px+=a*reach*41*pull;py+=reach*(25*b+14)*pull;
+        value=value*forming*(1+reach*2.7)+power[i]*discLight*(1-.77*gather)*reach;
+      }
+      const fx=(300+px)*k,fy=py*k;
+      if(fx<1||fy<1||fx>=size-2||fy>=size-2) continue;
+      const ix=fx|0,iy=fy|0,j=ix+size*iy,dx=fx-ix,dy=fy-iy;
+      const v=value*gain;
+      energy[j]+=v*(1-dx)*(1-dy);
+      energy[j+1]+=v*dx*(1-dy);
+      energy[j+size]+=v*(1-dx)*dy;
+      energy[j+size+1]+=v*dx*dy;
+      if(v>65){
+        energy[j+size+(x<0?-1:1)]+=v*.22;
+        energy[j+size*2+(x<0?-1:1)]+=v*.13;
+      }
+    }
+    for(let j=0;j<pixels.length;j++) pixels[j]=lut[min(2047,energy[j]|0)];
+    ink.putImageData(image,0,0);
+    soft.globalCompositeOperation=misty.globalCompositeOperation="copy";
+    soft.imageSmoothingQuality="medium";
+    soft.drawImage(field,0,0,blur.width,blur.height);
+    misty.drawImage(blur,0,0,veil.width,veil.height);
+    g.globalAlpha=.96;
+    g.drawImage(veil,-300,0,600,600);
+    g.globalAlpha=.94;
+    g.drawImage(blur,-300,0,600,600);
+    g.globalAlpha=1;
+    g.drawImage(field,-300,0,600,600);
+    if(age<5) return;
+    // Brighter particles carry a short spray along the direction of the needles.
+    g.lineCap="round";
+    g.strokeStyle="#ffe5f0";
+    for(let i=0;i<count;i+=23){
+      if(Y[i]<line)continue;
+      const x=X[i]*c-Z[i]*d, z=X[i]*d+Z[i]*c;
+      if(z<0 && i%3) continue;
+      const a=co[i], b=si[i], gap=drift[i]*spread;
+      const px=x*(1-.32*spread)+gap*a+1.15*(a*pointS+b*pointC);
+      const py=Y[i]+z*.145+gap*b*.72+1.24*(b*pointS-a*pointC);
+      const shine=pow(.5+.5*(a*flickerC[i%7]+b*flickerS[i%7]),4);
+      const alpha=(.39+.60*shine)*(1-.73*spread);
+      if(i%5===0){
+        flare(g,px,py,4+shine*(i%4?7:15),alpha);
+      }else{
+        const reach=1.3+3.8*shine;
+        g.globalAlpha=alpha;
+        g.lineWidth=.52+.81*shine;
+        g.beginPath();g.moveTo(px,py);
+        g.lineTo(px+reach*x/(Y[i]*.46),py+reach*(.55+.44*b));g.stroke();
+      }
+    }
+  }
+  // The ribbon is a band of separate sparks, including its dimmer far side.
+  // Its pitch and the width of the spray both narrow near the crown.
+  const ribbon = Array.from({length:4800},(_,i)=>{
+    const u=i/4800, r=pow(1-u,1.42);
+    const a=TAU*5.48*u-.42, radius=4+168*r;
+    const w=1.1+r*2.65;
+    const q=i%3===1 ? 1.98 : .85;
+    return {
+      u, x:-radius*cos(a), z:radius*sin(a), radius,
+      y:62+452*r,
+      dx:normal()*w*q,dy:normal()*w*q,
+      size:.48+rnd()**2*1.73,phase:rnd()*TAU
+    };
+  });
+  function ribbonLight(g,t,rot,s,age) {
+    const progress=clamp((age-8.38)/1.83);
+    if(!progress) return;
+    const length=Math.ceil(ribbon.length*progress);
+    const a=rot-.37+s*.45, cs=cos(a), sn=sin(a);
+    const height=1-s*.32;
+    const coverage=1-s*.57;
+    let x,y,z;
+    // Multiple soft passes leave a halo without a solid wire in its centre.
+    for(let i=0;i<length;i++) {
+      const q=ribbon[i], r=1+q.u;
+      x=q.x*cs+q.z*sn;z=q.z*cs-q.x*sn;
+      const depth=z/q.radius;
+      x*=1+s*.52;
+      y=q.y*height+z*.045-x*.088+s*(76+23*sin(q.u*36));
+      const alpha=coverage*(.012+.74*ease((depth+.42)/1.12))*
+        (.46+.51*(.5+.5*sin(q.phase+t*2.32)));
+      if(i%5===0) {
+        const d=42-23*q.u;
+        g.globalAlpha=alpha*(.37-.30*q.u);
+        g.drawImage(satin,x-d*.5,y-d*.48,d,d*.96);
+      }
+      const px=x+q.dx+.82*cos(t+q.phase), py=y+q.dy+.77*sin(t+q.phase);
+      g.globalAlpha=alpha;
+      g.fillStyle=i%4 ? "#ff89b9" : "#fff0f7";
+      const size=q.size*(1.2-.39*q.u);
+      g.fillRect(px,py,size,size);
+      if(i%14===0) {
+        const d=(6+7*pow(.5+.5*cos(t*2+q.phase),5))/r;
+        g.drawImage(pearl,px-d*.5,py-d*.5,d,d);
+      }
+    }
+    if(progress<1) flare(g,x,y,34,1);
+  }
+
+  // Project a thin hollow heart shell, with denser points along the rim.
+  const beads=Array.from({length:1280},(_,i)=>{
+    const angle=(i+.31)*TAU/1280;
+    const radius=i%4 ? pow(1-rnd()**2,.64) : .94+rnd()*.08;
+    const x=32*sin(angle)**3;
+    const y=-1.82*(13*cos(angle)-5*cos(2*angle)-2*cos(3*angle)-cos(4*angle));
+    return {x:x*radius+normal()*.8,y:y*radius+normal()*.83,
+      phase:rnd()*TAU, size:.45+1.32*rnd()**2,depth:rnd()*2-1};
+  });
+  function heart(g,age,t,s) {
+    const v=ease((age-10.01)/.62);
+    if(!v) return;
+    const pulse=pow(.5+.5*sin(t*2.08),4);
+    const a=.7+.3*v+.047*pulse+.13*sin(PI*v);
+    g.save();g.translate(0,27+73*s);
+    g.scale(a,a);
+    g.globalAlpha=.35*v;
+    g.drawImage(mist,-59,-52,118,108);
+    g.globalAlpha=.63*v*sin(v*PI);
+    g.drawImage(pearl,-106,-11,212,22);
+    for(let i=0;i<beads.length;i++){
+      const b=beads[i],f=b.phase+t*1.69;
+      const x=b.x+cos(f)*(.38+48*(1-v))+b.depth*sin(.72*t)*.92;
+      const y=b.y+sin(f)*(.48+44*(1-v));
+      g.globalAlpha=v*(.54+.45*sin(1.63*f));
+      g.fillStyle=i%5===0?"#fffbfa":"#ff75aa";
+      g.fillRect(x,y,b.size,b.size);
+      if(i%12===0) g.drawImage(pearl,x-3,y-3,6,6);
+    }
+    g.restore();
+  }
+  function launch(g,age) {
+    const h=clamp((age-.72)/1.91);
+    if(age<.49 || age>3.49) return;
+    const point=u=>{
+      const radius=sin(PI*min(1,u*2.76)*.5)*(284*(1-u)**1.6+5);
+      const phi=u*TAU*2.73-2.3;
+      return [radius*cos(phi),331+130*(1-u)-241*sin(PI*u)+radius*.22*sin(phi)-18*u*u];
+    };
+    const a=ease((age-.49)/.27)*(1-ease((age-2.58)/.87));
+    g.strokeStyle="#ffe8f4";g.lineWidth=1;
+    for(let i=0;i<165;i++){
+      const u=h-i*.0044;
+      if(u<=0) break;
+      const [x,y]=point(u), [xx,yy]=point(max(0,u-.0044));
+      g.globalAlpha=a*(1-i/165)*.92;
+      g.beginPath();g.moveTo(x,y);g.lineTo(xx,yy);g.stroke();
+      const b=beads[i];
+      g.fillStyle="#ffc2db";
+      g.fillRect(x+.39*b.x,y+.4*b.y+i*.075,b.size,b.size);
+    }
+    const [x,y]=point(h);
+    g.globalAlpha=a;
+    g.drawImage(pearl,x-50,y-50,100,100);
+    g.drawImage(pearl,x-118,y-5,236,10);
+    flare(g,x,y,48,a);
+    if(age>2.36){
+      const r=ease((age-2.36)/.91);
+      for(let i=0;i<440;i++){
+        const k=cloudA[i]*2.65;
+        g.globalAlpha=(1-r)*.85;
+        g.fillStyle="#ffadc9";
+        g.fillRect(x+cos(k)*r*drift[i], y+sin(k)*r*drift[i]*.68+r*r*31,1.5,1.5);
+      }
+    }
+  }
+  function lattice(g,age,t) {
+    const v=ease((age-4.38)/.61)*(1-ease((age-5.17)/1.85));
+    if(!v) return;
+    g.strokeStyle="#ffa7c9";
+    g.lineWidth=.83;
+    g.beginPath();
+    for(let i=0;i<1420;i++){
+      const u=i/1420, a=u*TAU*28+t*2.75;
+      const r=2+204*u;
+      g.lineTo(cos(a)*r,61+456*u+r*.12*sin(a));
+    }
+    g.globalAlpha=.4*v;g.stroke();
+  }
+  function draw(g,w,h,t,s,rot,L,age,quality) {
+    g.save();
+    const scale=L.height/600;
+    const sx=min(scale,min(L.cx,w-L.cx)/225);
+    g.translate(L.cx,L.top);
+    g.scale(sx,scale);
+    const formed=ease((age-4.64)/1.13), open=ease((age-.53)/.61);
+    const giftWidth=formed ? 39 : 75;
+    const giftY=formed ? 586 : 505;
+    g.save();
+    g.globalAlpha=formed*.8*(1-s);
+    g.drawImage(shade,-332,-30,664,760);
+    g.globalCompositeOperation="lighter";
+    g.globalAlpha=formed*(.93+.06*cos(t*1.24));
+    g.drawImage(ground,-491,518,982,102);
+    g.drawImage(mist,-200,526,400,76);
+    g.drawImage(pearl,-119,539,238,55);
+    g.globalAlpha=1;
+    launch(g,age);
+    lattice(g,age,t);
+    canopy(g,min(1.67,max(.91,scale*g.canvas.width/w)),quality,t,age,rot,s);
+    ribbonLight(g,t,rot,s,age);
+    heart(g,age,t,s);
+    g.restore();
+    g.globalAlpha=(1-open)*(1-formed)+formed*(1-s*.85);
+    if(g.globalAlpha>0) present(g,0,giftY,giftWidth,formed ? 0 : open);
+    g.restore();
+    return ease((s-.10)/.80);
+  }
+  return {draw,duration};
 }
 
 </script>
@@ -3165,31 +3652,53 @@ function createGestureControl({ video, onStatus, onPose, onTurn, onFrame }) {
       const motion = matchMedia("(prefers-reduced-motion: reduce)");
       let theme = "blue", intro = motion.matches ? crystal.duration : 0;
       let cleanMode = false;
-      let pinkMix = 0, greenMix = 0, transition = null, transfer = null;
+      let pinkMix = 0, greenMix = 0, transition = null, rose = null;
+      const transfers = [];
       const swatches = document.querySelectorAll(".colors button");
-      const finishIntro = () => { intro = crystal.duration; };
+      const hint = document.querySelector(".hero p"), defaultHint = hint.textContent;
+      const introEnd = () => theme === "pink" ? rose.duration : crystal.duration;
+      function finishIntro() {
+        if (intro === introEnd()) return;
+        intro = introEnd();
+        updateHint();
+      }
+      function updateHint() {
+        hint.textContent = theme !== "pink" ? defaultHint : intro < rose.duration
+          ? "再次轻点粉色，可跳到成树。"
+          : "拖动旋转圣诞树，展开星河看回忆。";
+      }
       for (const button of swatches) {
         button.onclick = () => {
           const target = button.dataset.theme;
-          if (target === theme) { finishIntro(); return; }
+          if (target === theme) { finishIntro(); updateHint(); return; }
+          const firstPink = target === "pink" && !rose;
+          if (firstPink) rose = createRoseTree();
           const toGreen = target === "green" ? 1 : 0;
           const toPink = toGreen ? pinkMix : target === "pink" ? 1 : 0;
           if (greenMix === 1) pinkMix = toPink;
-          transition = {elapsed: 0, fromPink: pinkMix, fromGreen: greenMix, toGreen, toPink};
+          transition = {elapsed: 0, fromPink: pinkMix, fromGreen: greenMix, toGreen, toPink,
+            lastBlue: theme === "blue" ? intro : transition?.lastBlue ?? crystal.duration,
+            lastRose: theme === "pink" ? intro : transition?.lastRose ?? rose?.duration};
           theme = target;
           document.body.dataset.color = theme;
           for (const b of swatches) b.setAttribute("aria-pressed", String(b === button));
           el("replay").hidden = theme === "green";
-          finishIntro();
+          if (firstPink && !motion.matches && !targetSpread) replay();
+          else finishIntro();
+          updateHint();
         };
       }
-      el("replay").onclick = () => {
+      function replay() {
         gatherOrScatter(false);
         rotation = .37;
         spin = spread = intro = last = 0;
         frozenRotationUntil = 0;
-      };
-      motion.addEventListener("change", () => { if (motion.matches) finishIntro(); });
+        updateHint();
+      }
+      el("replay").onclick = replay;
+      motion.addEventListener("change", () => {
+        if (motion.matches) { finishIntro(); updateHint(); }
+      });
       let width = 0,
         height = 0,
         layout = null,
@@ -3261,34 +3770,46 @@ function createGestureControl({ video, onStatus, onPose, onTurn, onFrame }) {
           compose();
         });
       }
-      // Use a single particle pass for blue/pink and a temporary layer only when crossing green.
+      // Temporarily composite the different tree silhouettes over the same sky.
+      // A quick second tap can leave all three trees partially visible for one fade.
       function drawTree() {
         const args = [width, height, time, spread, rotation, layout];
-        if (greenMix > 0) tree ??= createWinterTree();
-        if (greenMix === 1) {
-          tree.draw(ctx, ...args);
-          return 1;
+        const blue = (1-greenMix)*(1-pinkMix), pink = (1-greenMix)*pinkMix;
+        if (greenMix>0) tree ??= createWinterTree();
+        const blueAge = theme==="blue" ? intro : transition?.lastBlue;
+        const roseAge = theme==="pink" ? intro : transition?.lastRose;
+        if (blue===1) return crystal.draw(ctx,...args,blueAge,"blue",0);
+        if (pink===1) return rose.draw(ctx,...args,roseAge,crystal.quality);
+        if (greenMix===1) { tree.draw(ctx,...args); return 1; }
+        const layers = [];
+        if (blue>0) layers.push([blue,g=>crystal.draw(g,...args,blueAge,"blue",0)]);
+        if (pink>0) layers.push([pink,g=>rose.draw(g,...args,roseAge,crystal.quality)]);
+        if (greenMix>0) layers.push([greenMix,g=>{tree.draw(g,...args);return 1;}]);
+        const r=Math.min(pixelRatio,1.3);
+        const w=Math.max(1,Math.round(width*r)), h=Math.max(1,Math.round(height*r));
+        let opacity=0;
+        for (let i=layers.length-1;i>=0;i--) {
+          let layer=ctx;
+          if (i>0) {
+            const buffer=transfers[i-1] ??= document.createElement("canvas");
+            if (buffer.width!==w || buffer.height!==h) {
+              buffer.width=w;buffer.height=h;
+            }
+            layer=buffer.getContext("2d",{alpha:false});
+            layer.setTransform(w/width,0,0,h/height,0,0);
+            layer.drawImage(scene,0,0,width,height);
+          }
+          opacity+=layers[i][0]*layers[i][1](layer);
         }
-        if (greenMix === 0) {
-          return crystal.draw(ctx, ...args, intro, theme, pinkMix);
-        }
-        transfer ??= document.createElement("canvas");
-        const r = Math.min(pixelRatio, 1.3);
-        const w = Math.max(1,Math.round(width*r)), h = Math.max(1,Math.round(height*r));
-        if (transfer.width !== w || transfer.height !== h) {
-          transfer.width = w;
-          transfer.height = h;
-        }
-        const layer = transfer.getContext("2d", {alpha:false});
-        layer.setTransform(w/width,0,0,h/height,0,0);
-        layer.drawImage(scene,0,0,width,height);
-        tree.draw(layer,...args);
-        const light = crystal.draw(ctx,...args,intro,theme,pinkMix);
         ctx.save();
-        ctx.globalAlpha = greenMix;
-        ctx.drawImage(transfer,0,0,width,height);
+        let weight=layers[0][0];
+        for(let i=1;i<layers.length;i++) {
+          weight+=layers[i][0];
+          ctx.globalAlpha=layers[i][0]/weight;
+          ctx.drawImage(transfers[i-1],0,0,width,height);
+        }
         ctx.restore();
-        return light + (1-light)*greenMix;
+        return opacity;
       }
       let lastPaint = null;
       function render(now) {
@@ -3308,17 +3829,20 @@ function createGestureControl({ video, onStatus, onPose, onTurn, onFrame }) {
             pinkMix = tx.toPink;
             greenMix = tx.toGreen;
             transition = null;
-            if (transfer) transfer.width = transfer.height = 1;
-            transfer = null;
+            for (const buffer of transfers) buffer.width = buffer.height = 1;
+            transfers.length = 0;
           }
         }
         const animatingParticles = !reduce && theme !== "green" && !memory.open && !wish.open;
         crystal.observeFrame(animatingParticles ? elapsed : 0);
         if (!memory.open && !wish.open) {
-          intro = Math.min(crystal.duration, intro + elapsed);
+          const duration = introEnd();
+          const growing = intro < duration;
+          intro = Math.min(duration, intro + elapsed);
+          if (growing && intro === duration) updateHint();
           if (!reduce) {
             time += dt;
-            if (!drag && intro >= crystal.duration && now > frozenRotationUntil)
+            if (!drag && intro >= duration && now > frozenRotationUntil)
               rotation += dt * (0.077 + spread * 0.028);
           }
           if (!drag) {
