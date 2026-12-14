@@ -447,50 +447,6 @@
       .pager button svg {
         width: 15px;
       }
-      #wish {
-        width: min(650px, 89vw);
-      }
-      .letter {
-        position: relative;
-        text-align: center;
-        background: radial-gradient(ellipse at 50% 0, #315041 0, #15372f 58%, #112c26 100%);
-        border: 1px solid #b4996a;
-        box-shadow: 0 24px 80px #0007;
-        padding: clamp(38px, 7vh, 78px) clamp(18px, 5vw, 56px);
-        overflow: auto;
-        max-height: calc(100dvh - 40px);
-      }
-      .letter:before {
-        content: "";
-        position: absolute;
-        inset: 9px;
-        border: 1px solid #b39b663f;
-        pointer-events: none;
-      }
-      .letter .star {
-        width: 47px;
-        height: 47px;
-        color: #e9c78a;
-        stroke-width: 1;
-      }
-      .letter h2 {
-        font: italic 400 clamp(32px, 6vw, 64px) / 1.05 var(--serif);
-        letter-spacing: -0.05em;
-        color: #f3d9a6;
-        margin: 14px 0 22px;
-      }
-      .letter p {
-        font: clamp(14px, 2vw, 18px) / 2 var(--serif);
-        letter-spacing: 0.1em;
-        margin: 0;
-        color: #eee4c9;
-      }
-      .letter .sign {
-        font-size: 12px;
-        letter-spacing: 0.2em;
-        color: #d7c59d;
-        margin: 20px 0 0;
-      }
       @media (min-aspect-ratio: 2/1) {
         .hero {
           top: 45%;
@@ -833,6 +789,133 @@ button:focus-visible, [tabindex]:focus-visible {outline-color: var(--accent)}
 }
 
 </style>
+    <style>
+/* Each card is a single illustrated sheet. The text stays selectable. */
+#wish {
+  --paper: #0d2346;
+  --type: #e1f2ff;
+  --headline: #f3fcff;
+  --foil: #b4defb;
+  --edge: #90c2e5;
+  --seal: #0d2547bc;
+  --shade: #020919ad;
+  --cap: min(25dvh, clamp(94px, 14vw + 51px, 126px));
+  --foot: min(26dvh, clamp(98px, 15vw + 56px, 138px));
+  width: min(640px, 100vw - 36px, 154dvh);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  box-shadow: 0 26px 90px #0009, 0 3px 20px #0004;
+  background: var(--paper);
+  color: var(--type);
+}
+#wish[data-card="pink"] {
+  --paper: #ffedef;
+  --type: #723449;
+  --headline: #ad345e;
+  --foil: #9b4960;
+  --edge: #ecadbb;
+  --seal: #fff6f0d6;
+  --shade: #18081eb3;
+  border-radius: 18px;
+}
+#wish[data-card="green"] {
+  --paper: #0d332a;
+  --type: #fff2d9;
+  --headline: #ffe1a4;
+  --foil: #dfc187;
+  --edge: #cbad6a;
+  --seal: #0a2d25d9;
+  --shade: #010e0ec2;
+  border-radius: 3px;
+}
+#wish::backdrop {
+  background: var(--shade, #040d1cb8);
+  backdrop-filter: blur(8px);
+}
+#wish .close {
+  top: 13px;
+  right: 13px;
+  width: 36px;
+  height: 36px;
+  color: var(--type);
+  border-color: color-mix(in srgb, var(--foil) 47%, transparent);
+  background: var(--seal);
+}
+#wish .close:hover {
+  background: var(--paper);
+  border-color: var(--foil);
+}
+#wish .close:focus-visible { outline: 1px solid var(--foil); outline-offset: 2px }
+#wish .letter {
+  isolation: isolate;
+  position: relative;
+  text-align: center;
+  padding: var(--cap) 12px var(--foot);
+}
+#wish .stationery {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+#wish h2 {
+  --gap: min(4.2vw, 4dvh, 20px);
+  font: italic 400 min(12.7vw, 14dvh, 72px) / 1.44 var(--serif);
+  letter-spacing: -.045em;
+  color: var(--headline);
+  text-shadow: 0 0 28px #a5dfff40;
+  margin: -.18em 0 calc(var(--gap) - .18em);
+}
+#wish[data-card="pink"] h2 {
+  font-family: "Palatino Linotype", "Book Antiqua", Palatino, var(--serif);
+  text-shadow: 0 2px 0 #fff9;
+}
+#wish[data-card="green"] h2 {
+  font-size: min(10.45vw, 12.6dvh, 64px);
+  text-shadow: 0 2px 6px #021b15, 0 0 26px #fdd98c29;
+}
+#wish p {
+  font: clamp(14px, 4.17vw, 19px) / 1.96 var(--serif);
+  letter-spacing: .06em;
+  white-space: pre-line;
+  text-wrap: balance;
+  margin: 0;
+}
+#wish .sign {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: min(5vw, 5dvh, 24px);
+  color: var(--foil);
+  font: 500 clamp(11px, 2.95vw, 13px) / 1.35 var(--sans);
+  letter-spacing: .16em;
+}
+#wish .sign::before, #wish .sign::after {
+  content: "";
+  width: min(8vw, 44px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, currentColor);
+  opacity: .72;
+}
+#wish .sign::after { transform: scaleX(-1) }
+@media (max-height: 550px) {
+  #wish {
+    --cap: 22dvh;
+    --foot: 23dvh;
+  }
+  #wish h2, #wish[data-card="green"] h2 { font-size: min(10vw, 11dvh); --gap: 2.4dvh }
+  #wish p { font-size: clamp(13px, 4.1dvh, 17px); line-height: 1.7 }
+  #wish .sign { margin-top: 3dvh; font-size: 11px }
+  #wish .close { top: 8px; right: 9px; width: 33px; height: 33px }
+}
+
+</style>
   </head>
   <body data-color="blue">
     <svg aria-hidden="true" style="position: absolute; width: 0; height: 0; overflow: hidden">
@@ -921,7 +1004,7 @@ button:focus-visible, [tabindex]:focus-visible {outline-color: var(--accent)}
           <svg><use href="#spark" /></svg><span>展开星河</span></button
         ><button id="album" class="nav">
           <svg><use href="#photos" /></svg>翻看回忆</button
-        ><button id="greet" class="nav">
+        ><button id="greet" class="nav" aria-haspopup="dialog" aria-controls="wish">
           <svg><use href="#mail" /></svg>拆开祝福
         </button>
       </div>
@@ -956,17 +1039,15 @@ button:focus-visible, [tabindex]:focus-visible {outline-color: var(--accent)}
           </button>
         </div>
       </dialog>
-      <dialog id="wish" aria-labelledby="wish-title">
+      <dialog id="wish" aria-labelledby="wish-title" aria-describedby="wish-message">
         <button class="close" aria-label="收起祝福">
           <svg><use href="#x" /></svg>
         </button>
         <article class="letter">
-          <svg class="star"><use href="#rosette" /></svg>
-          <h2 id="wish-title" lang="en">Merry Christmas</h2>
-          <p>
-            愿这个冬天，<br />有灯为你亮起，有人与你看雪。<br />愿所有值得珍藏的瞬间，都闪闪发光。
-          </p>
-          <div class="sign">icetree · 圣诞来信</div>
+          <canvas class="stationery" aria-hidden="true"></canvas>
+          <h2 id="wish-title" lang="en"></h2>
+          <p id="wish-message"></p>
+          <div class="sign"></div>
         </article>
       </dialog>
     </main>
@@ -2896,6 +2977,490 @@ function createWinterTree() {
 
 </script>
     <script>
+// One painted layer for the blue letter. Keep the sky behind the poem quiet.
+function paintWinterLetter(g, w, h, art) {
+  const { rnd, glow, star } = art;
+  const { PI, sin, abs, min } = Math;
+  const wash = (top, bottom, colors) => {
+    const grad = g.createLinearGradient(0, top, 0, bottom);
+    colors.forEach((color, i) => grad.addColorStop(i / (colors.length - 1), color));
+    return grad;
+  };
+  const fill = (path, color) => {
+    g.fillStyle = color;
+    g.fill(new Path2D(path));
+  };
+  const dot = (x, y, r, color) => {
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(x, y, r, 0, PI * 2);
+    g.fill();
+  };
+
+  g.fillStyle = wash(0, h * .93, ["#0c2248", "#102b50", "#0b2143", "#14345c", "#588db4"]);
+  g.fillRect(0, 0, w, h);
+  glow(w * .48, h * .1, h * .44, "#3a84cb42");
+  // Narrow vertical folds fade into the upper corners of the aurora.
+  for (const side of [-1, 1]) {
+    g.save();
+    g.translate(side === 1 ? 0 : w, 0);
+    g.scale(side, 1);
+    const curtain = wash(-h * .25, 0, ["#70aaff00", "#669dff22", "#71f6e069", "#72ebff00"]);
+    const extent = min(w * .47, h * .54);
+    for (let x = 0; x < extent; x++) {
+      const u = x / extent;
+      const y = h * (.25 - u * .17 + .032 * sin(u * 10 + side) + .01 * sin(19 * u));
+      g.globalAlpha = (.18 + .43 * rnd()) * (1 - u) ** 1.5;
+      g.translate(x, y);
+      g.fillStyle = curtain;
+      g.fillRect(0, -h * .25, 1.2, h * .25);
+      g.translate(-x, -y);
+    }
+    g.restore();
+  }
+  for (let i = 0; i < w * h / 850; i++) {
+    const x = rnd() * w, y = rnd() * h * .87;
+    if (y > h * .2 && x > w * .12 && x < w * .88) continue;
+    dot(x, y, .18 + rnd() ** 3 * .83, "#d4eeffa6");
+    if (rnd() < .06) star(x, y, 1.7 + rnd() * 2.8, "#dff6ffcc");
+  }
+
+  // Fix the height in art coordinates so the cabin keeps its proportions.
+  const scale = h / 480, width = w / scale, house = width * .575;
+  g.save();
+  g.scale(scale, scale);
+  for (let layer = 0; layer < 2; layer++) {
+    g.beginPath();
+    g.moveTo(0, 480);
+    for (let x = 0; x <= width + 3; x += 3) {
+      const u = x / width;
+      const y = 383 + layer * 18 - 53 * (u - .5) ** 2 +
+        10 * sin(19 * u + layer * 6) + 5 * sin(x / 12 + layer) + rnd() * 2.6;
+      g.lineTo(x, y);
+    }
+    g.lineTo(width + 3, 480);
+    g.fillStyle = layer ? "#264c76" : wash(351, 413, ["#8bb3d3", "#355b89", "#527eac"]);
+    g.fill();
+  }
+  function spruce(x, base, size, shade, snow) {
+    g.save();
+    g.translate(x, base);
+    g.scale(size / 100, size / 100);
+    g.fillStyle = shade;
+    g.fillRect(-1.35, -93, 2.7, 94);
+    for (let j = 0; j < 9; j++) {
+      const tip = -100 + 9.3 * j;
+      for (const side of [-1, 1]) {
+        const b = side * (4.4 + j * 2.15) * (.82 + rnd() * .34);
+        const y = tip + 15 + rnd() * 6;
+        g.fillStyle = shade;
+        g.beginPath();
+        g.moveTo(-side * .7, tip);
+        g.quadraticCurveTo(b * .4, y - 3, b, y);
+        for (let k = 5; k >= 0; k--) g.lineTo(b * k / 6, y + rnd() * 4);
+        g.lineTo(-side * .7, y + 1);
+        g.fill();
+        if (!snow) continue;
+        g.fillStyle = side * (house - x) > 0 ? snow : "#82afd2";
+        g.beginPath();
+        g.moveTo(0, tip);
+        g.quadraticCurveTo(b * .34, y - 4, b, y);
+        g.quadraticCurveTo(b * .72, y + 2, b * .56, y - 2);
+        g.quadraticCurveTo(b * .35, y, 0, tip + 7 + rnd() * 4);
+        g.fill();
+      }
+    }
+    g.restore();
+  }
+  for (let x = 0; x < width; x += 3 + rnd() * 5) {
+    spruce(x, 424, 10 + rnd() * 26 + abs(x / width - .5) * 23, "#153962");
+  }
+  fill(`M0 408 Q${width * .38} 443 ${width} 406 V480 H0Z`, wash(407, 479, ["#e8f7ff", "#9ebfe2", "#4e78aa"]));
+  for (let x = 1; x < width; x += 16 + rnd() * 12) {
+    if (abs(x - house) > 51) spruce(x, 433 + rnd() * 8, 30 + rnd() * 41, "#193a5c", "#c0dfef");
+  }
+
+  // A lit gable, snow on the roof and a warm reflection across the drifts.
+  g.save();
+  g.translate(house, 434);
+  g.save();
+  g.scale(1, .26);
+  glow(0, 4, 84, "#fff2cde0");
+  glow(-3, 8, 53, "#ffb24ecc");
+  g.restore();
+  g.strokeStyle = "#ebf7ff63";
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(17, -54);
+  g.bezierCurveTo(12, -65, 37, -59, 31, -70);
+  g.bezierCurveTo(27, -76, 45, -70, 52, -81);
+  g.stroke();
+  fill("M-37 0V-26L-12-52 36-27V0Z", "#4a343b");
+  fill("M12-27H36V0H12Z M13-55H21V-36H13Z", "#172e4d");
+  fill("M-12-51H14L42-25H10Z", "#5686bb");
+  fill("M-43-25L-14-56Q0-58 15-55L43-26Q27-24 10-28L-12-47-42-20Z M11-58H22V-54H11Z", "#e6f5ff");
+  fill("M-9 0V-20H3V0Z M-42-19L-12-47 10-25 8-24-12-43Z", "#1c2031");
+  for (const [x, y, r] of [[-12, -31, 3], [-23, -13, 6], [-3, -12, 3], [24, -13, 6]]) {
+    glow(x, y, r * 3.8, "#ff9529bb");
+    g.fillStyle = "#ffe095";
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+    g.fillStyle = "#a55e32";
+    g.fillRect(x - .5, y - r, 1, r * 2);
+    g.fillRect(x - r, y - .5, r * 2, 1);
+  }
+  fill("M-4 0C22 10-28 14-8 28Q12 40 4 50H-37Q-26 43-32 34C-47 10 15 12-4 0Z", "#668bba85");
+  g.restore();
+  fill(`M0 439 Q${width * .22} 458 ${width * .34} 486 H0Z M${width} 435 Q${width * .85} 444 ${width * .65} 480 H${width}Z`,
+    wash(439, 480, ["#d7efff", "#6890bd"]));
+  for (const [u, y, tall] of [[.19, 451, 77], [.89, 456, 69], [.095, 463, 119], [.955, 462, 134], [.005, 477, 83]]) {
+    spruce(width * u, y, tall, "#0c294a", "#d4f0ff");
+  }
+  for (let i = 0; i < width * .46; i++) {
+    const x = rnd() * width, y = 357 + rnd() * 123;
+    dot(x, y, .23 + rnd() ** 3 * 1.23, "#effaffaa");
+  }
+  g.restore();
+}
+
+</script>
+    <script>
+// One greeting per tree. Only the active sheet needs a backing canvas.
+function createWishCards(dialog) {
+  const letters = {
+    blue: {
+      title: "Silent Night",
+      lines: ["听说初雪会藏起脚步声。", "愿今晚，烦恼找不到你的门牌，", "好梦却认得你窗前的灯。"],
+      sign: "初雪来信",
+    },
+    pink: {
+      title: "With Love",
+      lines: ["每想你一次，就绕一圈丝带。", "你看，都绕到树顶了。", "愿这份喜欢，陪你过每个冬天。"],
+      sign: "圣诞情书",
+    },
+    green: {
+      title: "Merry Christmas",
+      lines: ["愿今晚的餐桌上，", "有热腾腾的菜，讲不完的笑话，", "还有明年也想坐在一起的人。"],
+      sign: "圣诞家书",
+    },
+  };
+  const sheet = dialog.querySelector(".letter");
+  const paper = sheet.querySelector("canvas");
+  const g = paper.getContext("2d");
+  let last = "";
+  function paint() {
+    if (!dialog.open) return;
+    const key = dialog.dataset.card;
+    const w = sheet.offsetWidth, h = sheet.offsetHeight;
+    if (!w || !h) return;
+    const css = getComputedStyle(sheet);
+    const top = parseFloat(css.paddingTop), foot = parseFloat(css.paddingBottom);
+    const ratio = Math.min(2, Math.max(1.5, devicePixelRatio || 1));
+    const dimensions = [key,w,h,top,foot,ratio].join("/");
+    if (last === dimensions) return;
+    paper.width = Math.round(w*ratio);
+    paper.height = Math.round(h*ratio);
+    g.setTransform(paper.width/w,0,0,paper.height/h,0,0);
+    g.lineCap = g.lineJoin = "round";
+    const art = letterTools(g);
+    if (key === "blue") {
+      g.save();
+      paintWinterLetter(g,w,h,art);
+      g.restore();
+      engraveSnowflake(g,w,top,art);
+    } else if (key === "pink") {
+      roseLetter(g,w,h,top,foot,art);
+    } else {
+      evergreenLetter(g,w,h,top,foot,art);
+    }
+    // A thin inset foil rule follows the outline of each sheet.
+    const inset = w < 440 ? 7.5 : 10.5;
+    g.strokeStyle = {blue:"#b0e3ff85",pink:"#bd6d7d8c",green:"#f9da887c"}[key];
+    g.lineWidth = .85;
+    g.beginPath();
+    const args = [inset,inset,w-2*inset,h-2*inset];
+    if (g.roundRect) g.roundRect(...args, key==="pink"?11:key==="blue"?3:0);
+    else g.rect(...args);
+    g.stroke();
+    last = dimensions;
+  }
+  if ("ResizeObserver" in window) new ResizeObserver(paint).observe(sheet);
+  else window.addEventListener("resize",paint);
+  paper.addEventListener("contextrestored",()=>{ last = ""; paint(); });
+  return function openLetter(theme) {
+    const letter = letters[theme];
+    dialog.dataset.card = theme;
+    sheet.querySelector("h2").textContent = letter.title;
+    sheet.querySelector("p").textContent = letter.lines.join("\n");
+    sheet.querySelector(".sign").textContent = "icetree  ·  " + letter.sign;
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    paint();
+  };
+}
+
+function letterTools(g) {
+  // Seed the small details for consistent artwork each time a card is opened.
+  let seed = 251224;
+  const rnd = () => (seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+  function band(x1,y1,x2,y2,...stops) {
+    const color = g.createLinearGradient(x1,y1,x2,y2);
+    stops.forEach((c,i)=>color.addColorStop(i/(stops.length-1),c));
+    return color;
+  }
+  function path(d,fill,stroke,width=1) {
+    const p = new Path2D(d);
+    if (fill) { g.fillStyle=fill; g.fill(p); }
+    if (stroke) { g.strokeStyle=stroke; g.lineWidth=width; g.stroke(p); }
+  }
+  function line(x1,y1,x2,y2,color,width=1) {
+    g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2);
+    g.lineWidth=width; g.strokeStyle=color; g.stroke();
+  }
+  function dot(x,y,r,color) {
+    g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fillStyle=color; g.fill();
+  }
+  function glow(x,y,r,color) {
+    const light = g.createRadialGradient(x,y,0,x,y,r);
+    // Keep the original hue at zero opacity to avoid a grey halo on light paper.
+    light.addColorStop(0,color); light.addColorStop(1,color.slice(0,7)+"00");
+    g.fillStyle=light; g.fillRect(x-r,y-r,2*r,2*r);
+  }
+  const sparkle = new Path2D("M0 -1 Q.08 -.09 .8 0 Q.08 .09 0 1 Q-.08 .09 -.8 0 Q-.08 -.09 0 -1");
+  function star(x,y,r,color) {
+    g.save(); g.translate(x,y); g.scale(r,r);
+    g.fillStyle=color; g.fill(sparkle); g.restore();
+  }
+  function paperGrain(w,h) {
+    const tile=document.createElement("canvas");
+    tile.width=tile.height=116;
+    const ink=tile.getContext("2d"), noise=ink.createImageData(116,116);
+    for (let i=0;i<noise.data.length;i+=4) {
+      const v=rnd()>.5 ? 0 : 255;
+      noise.data[i]=noise.data[i+1]=noise.data[i+2]=v;
+      noise.data[i+3]=rnd()*8;
+    }
+    ink.putImageData(noise,0,0);
+    g.fillStyle=g.createPattern(tile,"repeat"); g.fillRect(0,0,w,h);
+  }
+  return {rnd,band,path,line,dot,glow,star,paperGrain};
+}
+
+function engraveSnowflake(g,w,top,{line,glow,star,dot,band,path}) {
+  g.save();
+  g.translate(w/2,top*.57);
+  const k=Math.min(top/115,w/345);
+  g.scale(k,k);
+  glow(0,0,72,"#6fcaff48");
+  for (const side of [-1,1]) {
+    const silver=band(44*side,0,134*side,0,"#b9e9ffcc","#acdeff00");
+    line(48*side,0,134*side,0,silver,.9);
+    star(43*side,0,4.3,"#dcf8ff");
+    star(84*side,0,2.6,"#cceeff");
+  }
+  for(let i=0;i<6;i++) {
+    g.rotate(Math.PI/3);
+    path("M0 -32V0 M-7 -25L0 -19L7 -25 M-11 -20L0 -12L11 -20",
+      null,"#cdf3ff",1.35);
+    path("M0 -13L6 -10L11 -6L6 -3L0 -1Z","#b6eaff54","#f9ffff",.9);
+    dot(0,-32,1.7,"#f6fffe");
+    star(14,-24,2.8,"#9bd8fb");
+  }
+  glow(0,0,15,"#b1efff");
+  star(0,0,11,"#fff");
+  g.restore();
+}
+
+// Folded satin loops, tails and a heart-shaped clasp. Local coordinates in points.
+function letterBow(g,art,pink) {
+  const {path,band,star}=art;
+  const [deep,mid,light,shine]=pink
+    ? ["#a12953","#e36a91","#ffa6ba","#ffe8e2"]
+    : ["#691424","#b42a30","#f76253","#ffb481"];
+  const silk=band(7,6,36,20,deep,mid,light,mid,deep);
+  const loop=band(1,-15,53,4,deep,mid,light,shine,light,mid,deep);
+  for (const side of [1,-1]) {
+    g.save(); g.scale(side,1);
+    path("M3 -2C23 1 22 31 57 28L48 35L52 44C23 41 10 13 3 6Z",silk,deep,.7);
+    path("M8 3C22 11 26 35 51 35",null,shine,.85);
+    path("M2 -4C12 -8 43 -37 52 -19C66 10 47 16 30 11L4 4Z",loop,deep,.7);
+    path("M6 2Q43 -14 54 -4Q56 11 32 8Z",band(30,-8,32,10,deep,deep,mid,light),mid,.7);
+    path("M7 -3C27 -18 46 -30 51 -17M13 3Q49 -9 53 -3",null,shine,1.15);
+    path("M6 0Q26 -9 33 -17M12 0L25 -3",null,light,.95);
+    g.restore();
+  }
+  path("M-8 -7Q-12 3 -7 8Q1 11 9 6L8 -7Q1 -11 -8 -7",band(-8,0,10,0,deep,mid,shine,light,deep),deep,.9);
+  if(pink) {
+    path("M0 8C-21 -3 -5 -14 0 -6C6 -14 20 -3 0 8",band(0,-8,0,9,"#fff5c6","#eaa757","#fff1b5"),"#a8653d",.85);
+    path("M0 5C-15 -3 -4 -10 0 -3C4 -10 15 -3 0 5",band(-4,-6,3,5,shine,mid,deep));
+  }
+  star(-3,-6,3.7,"#fff6d3");
+}
+
+function roseLetter(g,w,h,top,foot,art) {
+  const {path,band,line,glow,dot,star,rnd,paperGrain}=art;
+  g.fillStyle=band(0,0,0,h,"#f9bdce","#ffdfeb","#fff0ef","#ffe5e6","#f6bacc");
+  g.fillRect(0,0,w,h);
+  glow(w/2,h*.53,h*.58,"#fff7ebc0");
+  for(let i=0;i<96;i++){
+    const x=rnd()*w,y=rnd()*h;
+    if(x>w*.09 && x<w*.91 && y>top*.86 && y<h-foot*.78) continue;
+    if(i%5===0) star(x,y,2+rnd()*5,"#fffeec");
+    else dot(x,y,.5+1.5*rnd(),i%2?"#fff7e48c":"#c87c6c77");
+  }
+  // Ribbon looped over the upper edge of the stationery.
+  const size=Math.min(top/113,w/339), mid=w*.5, y=top*.49;
+  for(const side of [1,-1]){
+    g.save();
+    g.translate(mid,y);g.scale(side*mid/300,size);
+    path("M0 0C91 -21 153 56 310 -19L310 -2C159 79 78 -9 0 10Z",
+      band(0,2,300,22,"#b54664","#e67b95","#ffbcc6","#fff0e8","#ee92aa","#cb5b79"),"#ce768a",.65);
+    path("M0 4C93 -17 157 61 305 -13",null,"#ffedce",1.3);
+    g.restore();
+    // A few tiny foiled hearts sit in the margins of the note.
+    for(const [u,v,r] of [[.081,.31,4.5],[.062,.62,3],[.143,.81,4]]){
+      g.save();
+      g.translate(mid+side*(.5-u)*w,h*(v+.028*side));
+      g.rotate(side*.38);g.scale(size*r,size*r);
+      path("M0 1C-2.3 -.47 -.68 -1.6 0 -.58C.68 -1.6 2.3 -.47 0 1",
+        band(-1,-1,1,1,"#efa6a6","#cb7472","#ffd8ad"));
+      g.restore();
+    }
+  }
+  g.save();g.translate(mid,y);g.scale(size,size);
+  g.shadowColor="#86274550";g.shadowOffsetY=3;g.shadowBlur=6;
+  letterBow(g,art,true);
+  g.restore();
+
+  // A folded note, sealed with a wax heart and flanked by gold sprigs.
+  const k=Math.min(foot/122,w/356);
+  g.save();g.translate(mid,h-foot*.48);g.scale(k,k);
+  for(const side of [-1,1]){
+    g.save();g.scale(side,1);
+    path("M22 8Q74 30 118 -13M82 9Q89 -7 104 -11M61 13Q75 7 75 -4",null,"#b47a4d",.95);
+    for(let i=0;i<8;i++){
+      const u=i/8;
+      g.save();g.translate(46+71*u,14+4*u-29*u*u);
+      g.rotate((i%2 ? -.72 : .55)-.54*u);
+      path("M0 0Q6 -7 15 -2Q8 5 0 0",i%2?"#d4a56c":"#c48c56");
+      g.restore();
+    }
+    for (const [x,y,r] of [[75,-5,3],[101,-12,3.5],[106,-9,2.7],[82,14,2.2]]) {
+      dot(x,y,r,"#db6f86");dot(x-.9,y-1,r*.42,"#ffc8c4");
+    }
+    star(130,-13,5,"#d29b65");
+    star(51,-2,3.4,"#b5684e");
+    g.restore();
+  }
+  g.rotate(-.105);
+  g.shadowColor="#8f354159";g.shadowBlur=10;g.shadowOffsetY=4;
+  path("M-39 -23H39V24H-39Z",band(0,-24,0,24,"#ffdfa9","#fffcf4"),"#bd775c");
+  g.shadowColor="transparent";
+  path("M-39 -23L-5 5Q0 9 5 5L39 -23V24H-39Z","#ffe1d4","#d38a80",1);
+  path("M-39 24L-6 -1Q0 -5 6 -1L39 24Z","#fff4e6","#c68d64");
+  path("M-39 -23L-5 5Q0 9 5 5L39 -23Z","#fffaed","#c6865d");
+  line(-35,-20,35,-20,"#dcaf77",.8);
+  dot(0,4,10,band(-6,-6,9,14,"#fa7181","#b11c40","#871133"));
+  dot(0,4,8.1,band(-5,-3,8,14,"#c21f45","#dc445e","#ff7986"));
+  path("M0 9C-12 2 -4 -3 0 1C4 -3 12 2 0 9","#ffe4a9");
+  g.restore();
+  paperGrain(w,h);
+}
+
+function evergreenLetter(g,w,h,top,foot,art) {
+  const {rnd,path,band,line,dot,glow,star,paperGrain}=art;
+  g.fillStyle=band(0,0,0,h,"#041b18","#0a372e","#0e3d30","#0a3028","#041a16");
+  g.fillRect(0,0,w,h);
+  glow(w/2,top*.09,w*.6,"#a0974840");
+  paperGrain(w,h);
+
+  // Cut sprigs grow away from each corner, leaving the centre clear.
+  function pine(x,y,angle,length) {
+    g.save();g.translate(x,y);g.rotate(angle);
+    const colors=["#246044","#18523d","#297351","#4c8961","#78a773","#afbb79"];
+    line(0,0,length,0,"#98723b",1.3);
+    for (let i=0;i<length*1.8;i++) {
+      const p=rnd(), a=length*p, side=rnd()>.5?1:-1;
+      const r=length*(.16+rnd()*.25)*(1-p*.55);
+      const ink=colors[Math.floor(rnd()**1.7*colors.length)];
+      line(a,0,a+.69*r,side*(.16+.53*rnd())*r,ink,.42+.84*rnd());
+    }
+    g.restore();
+  }
+  function berries(x,y,r) {
+    for(const [u,v] of [[-1,.24],[.67,.6],[0,-1.08]]) {
+      const a=x+u*r,b=y+v*r;
+      dot(a,b,r,band(a-r,b-r,a+.48*r,b+r,"#ff9e66","#d03429","#681324"));
+      dot(a-r*.27,b-r*.41,r*.22,"#ffdfb589");
+    }
+  }
+  function light(x,y,r) {
+    glow(x,y,7*r,"#ff9f326e");glow(x,y,3*r,"#ffc554a6");
+    dot(x,y,r,"#ffe292");dot(x,y,r*.65,"#fffbd1");
+  }
+  for(const side of [-1,1]) {
+    g.save();
+    if(side<0){g.translate(w,0);g.scale(-1,1);}
+    const k=Math.min(w/494,h/460);
+    g.scale(k,k);
+    for(const mirror of [1,-1]) {
+      g.save();
+      if(mirror===-1){g.translate(0,h/k);g.scale(1,-1);}
+      const length=mirror===1?150:210;
+      for(let i=0;i<21;i++) {
+        const u=i/20;
+        const x=length*u*u-12, y=87*(1-u)**3-8;
+        const rot=(1-u)**2*1.5+.12+rnd()*.64;
+        pine(x,y,rot,(42+rnd()*41)*(1-.23*u));
+      }
+      for(const [x,y] of [[28,56],[86,27],[142,18]]) berries(x,y,4.7+rnd()*1.7);
+      for(let i=0;i<7;i++){
+        const u=i/7;
+        light(14+length*u*u+rnd()*8,17+76*(1-u)**3+rnd()*9,1.4+rnd()*1.4);
+      }
+      g.restore();
+    }
+    g.restore();
+  }
+  // A curved strand of tiny lanterns over the evergreen border.
+  const bulbs=Math.max(10,Math.floor(w/27));
+  const garland=x=>h-foot*(.54+.21*Math.cos(2*Math.PI*x/w));
+  g.beginPath();
+  for(let x=0;x<=w;x++) g.lineTo(x,garland(x));
+  g.strokeStyle="#c69a57";g.lineWidth=.8;g.stroke();
+  for(let i=0;i<=bulbs;i++){
+    const x=(i+.42)*w/bulbs,y=garland(x);
+    line(x,y,x,y+5,"#d2b87e",1.3);light(x,y+7,1.6+1.3*rnd());
+  }
+  for(let i=0;i<75;i++){
+    const x=rnd()*w,y=rnd()*h;
+    if(x>w*.09&&x<w*.91&&y>top*.74&&y<h-foot*.66) continue;
+    if(i%4===0) star(x,y,2+rnd()*5,"#fff1b0");
+    else dot(x,y,.4+rnd()*.85,"#e8c982b3");
+  }
+
+  // Two flared brass bells with a crimson bow.
+  const size=Math.min(top/123,w/400);
+  g.save();g.translate(w/2,top*.42);g.scale(size,size);
+  glow(0,10,73,"#ffc66047");
+  for(const side of [-1,1]){
+    g.save();g.scale(side,1);g.rotate(-.37);
+    g.translate(6,0);
+    const gold=band(1,0,41,0,"#835024","#e8aa4b","#fff1af","#f6c56c","#9c571d","#fdd080");
+    path("M0 40Q7 32 6 19C5 -5 36 -6 35 19Q35 32 42 40Z",gold,"#ffc164",1);
+    path("M5 33Q20 28 37 33M7 28Q21 23 34 28",null,"#9c632e",1.4);
+    star(21,17,5,"#915523");
+    path("M-2 41C-2 33 43 33 43 41C43 49 -2 49 -2 41",band(0,34,0,46,"#573313","#8f4b16","#dfa858"),"#ffe7a0",1.9);
+    dot(20,45,5.5,gold);
+    dot(18,43,1.6,"#fffbdb");
+    g.restore();
+  }
+  g.translate(0,-6);g.scale(.65,.65);
+  letterBow(g,art,false);
+  g.restore();
+}
+
+</script>
+    <script>
 // All user input stays in memory. Only pinned, static MediaPipe files enter Cache Storage.
 function createGestureControl({ video, onStatus, onPose, onTurn, onFrame }) {
   const root = new URL("./assets/vision/", document.baseURI).href;
@@ -3946,9 +4511,10 @@ function createGestureControl({ video, onStatus, onPose, onTurn, onFrame }) {
         img.onerror = release;
         img.src = url;
       }
+      const openLetter = createWishCards(wish);
       function showWish() {
         if (memory.open) memory.close();
-        if (!wish.open) wish.showModal();
+        if (!wish.open) openLetter(theme);
       }
       for (const d of [memory, wish]) {
         d.querySelector(".close").onclick = () => d.close();
