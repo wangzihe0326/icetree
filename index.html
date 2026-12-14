@@ -1288,6 +1288,69 @@ function createNightSky() {
     return image;
   }
   const flakes = [snowSprite(false), snowSprite(true)];
+
+  // The scene clock pauses with the tab and open dialogs. Stagger one short
+  // pass per time slot, without timers or any state tied to the frame rate.
+  function meteor(g, w, h, t, L) {
+    if (reduce.matches) return;
+    const slot = Math.floor(t / 11.5);
+    const n = .5 + .5 * noise[(slot * 7) % noise.length];
+    const elapsed = t - slot * 11.5 - (slot ? 1.2 + 5 * n : 2.65);
+    const duration = 1.08 + .26 * noise[(slot * 7 + 1) % noise.length];
+    if (elapsed <= 0 || elapsed >= duration) return;
+    const u = elapsed / duration;
+    const left = slot % 2 === 1;
+    const centered = L.cx < .55 * w;
+    // Keep clear of the desktop heading and the central star. On phones the
+    // open sky is beside the crown, below the heading and colour selector.
+    const x0 = centered ? (left ? .015 : .985) * w : (left ? .53 : .99) * w;
+    const y0 = centered ? Math.min(.36*h, L.top + (.055*n-.044)*h)
+      : left ? h*(.025 + .036*n) : Math.max(58, h*(.095 + .075*n));
+    const dx = (centered ? (left ? 1 : -1) * .36 : left ? -.24 : -.275) * w;
+    const dy = Math.min(h*(centered ? .19 : left ? .17 : .255),
+      Math.abs(dx) * ((centered ? .61 : .42) + .38 * n));
+    const distance = Math.hypot(dx,dy);
+    const len = Math.min(240, distance * Math.min(u, .56));
+    const size = Math.min(1.25, Math.max(.76, Math.min(w,h) / 615));
+    const opacity = Math.min(1, u / .19) * Math.min(1,(1-u) / .31);
+    g.save();
+    g.translate(x0 + dx*u, y0 + dy*u);
+    const angle = Math.atan2(dy,dx);
+    g.rotate(angle);
+    g.globalCompositeOperation = "lighter";
+    g.globalAlpha = opacity;
+    const trail = g.createLinearGradient(-len, 0, 0, 0);
+    trail.addColorStop(0, "#6f9eff00");
+    trail.addColorStop(.48, "#7fbcff58");
+    trail.addColorStop(.9, "#cdeaffde");
+    trail.addColorStop(1, "#f9fcff");
+    g.fillStyle = trail;
+    g.beginPath();
+    g.moveTo(-len, 0);
+    g.lineTo(0, -1.06*size);
+    g.lineTo(0, 1.06*size);
+    g.closePath();
+    g.fill();
+    glow(g, -len*.36, 0, len*.57, 3.3*size, "#70b6ff45");
+    glow(g, 0, 0, 14*size, 8*size, "#7ac6ff58");
+    glow(g, 0, 0, 5*size, 4*size, "#d3f3ffe8");
+    g.fillStyle = "#f6fcff";
+    twinkle(g, 0, 0, 4.3*size, -angle);
+    // Each ember stays near the point where it broke away from the head.
+    for (let i = 0; i < 10; i++) {
+      const k = (slot * 23 + i * 2) % noise.length;
+      const age = u - (.08 + .068*i + .025*noise[k]);
+      if (age <= 0 || age > .38) continue;
+      const f = age / .38;
+      g.globalAlpha = opacity * .87 * Math.sin(Math.PI*f);
+      g.beginPath();
+      const drift = noise[(k+1) % noise.length];
+      g.arc(-distance*age*.93, drift*9*f*size, (.68+.29*noise[k])*size, 0, Math.PI*2);
+      g.fill();
+    }
+    g.restore();
+  }
+
   function draw(g, w, h, t, s, angle, L, theme = "blue") {
     if (!baked || w < 1 || h < 1) return;
     g.drawImage(sky, 0, 0, w, h);
@@ -1298,6 +1361,7 @@ function createNightSky() {
     const reflectionHeight = baked.reflectionHeight * h / baked.h;
     g.drawImage(lake, 0, h - reflectionHeight, w, reflectionHeight);
     g.restore();
+    meteor(g, w, h, t, L);
     const limit = w < 600 ? 70 : dust.length;
     g.save();
     g.fillStyle = "#dfedff";
@@ -1828,6 +1892,529 @@ function createCrystalTree() {
 
 </script>
     <script>
+// Hand-wrapped presents. Cache the paper and satin artwork, then project the
+// individual faces onto each box as the viewer turns around the tree.
+function createParcels() {
+  const {sin, cos, PI} = Math;
+  const gold = ["#723612","#f3b961","#fff6c2","#d6882c","#ffe5a0","#975023"];
+  const ruby = ["#560b20","#ba1129","#ff7971","#9b0f23","#e23739","#580718"];
+  const pearl = ["#956448","#f2d6af","#fffef2","#debfa6","#fffbe1","#9c6846"];
+  const paper = [
+    ["#ed5860","#b91430","#6c0b21",gold],
+    ["#fff3cd","#f3d6ac","#b48561",ruby],
+    ["#239687","#076154","#042f33",gold],
+    ["#edb656","#bf6c29","#843e22",pearl],
+    ["#d63b43","#960e2d","#59091c",pearl],
+    ["#38698c","#193956","#091e39",gold],
+    ["#fff7dd","#efcb95","#a66a49",gold],
+  ];
+  const art = (w,h,draw) => {
+    const c=document.createElement("canvas");
+    c.width=w*2; c.height=h*2;
+    const g=c.getContext("2d");
+    g.scale(2,2); draw(g); return c;
+  };
+  function satin(g, colors, x,y,u,v) {
+    const l=g.createLinearGradient(x,y,u,v);
+    colors.forEach((c,i)=>l.addColorStop(i/(colors.length-1),c));
+    return l;
+  }
+  function rect(g,color,x,y,w,h) {
+    g.fillStyle=color; g.fillRect(x,y,w,h);
+  }
+  function snowflake(g,x,y,r) {
+    g.save(); g.translate(x,y); g.beginPath();
+    for(let i=0;i<6;i++){
+      g.rotate(PI/3);
+      g.moveTo(0,0); g.lineTo(r,0);
+      g.moveTo(.81*r,-.28*r);g.lineTo(.53*r,0);g.lineTo(.81*r,.28*r);
+    }
+    g.lineWidth=1.3;g.stroke();g.restore();
+  }
+  function wrap(index,top) {
+    const [light,base,shade,tape]=paper[index];
+    return art(120,120,g=>{
+      rect(g,satin(g,[light,base,base,shade],0,0,78,148),0,0,120,120);
+      g.save(); g.strokeStyle=index===1 ? "#9a391981":"#fff1acaa";
+      g.fillStyle=g.strokeStyle;
+      for(let row=-1;row<6;row++){
+        for(let x=(row%2)*17;x<=128;x+=34) {
+          const y=row*25+14;
+          if(index%3===0||index===1) snowflake(g,x,y,8);
+          if(index===2 || index===5) {
+            g.beginPath();g.moveTo(x-17,y);g.lineTo(x,y-12.5);
+            g.lineTo(x+17,y);g.lineTo(x,y+12.5);g.closePath();g.stroke();
+          }
+          g.beginPath();g.arc(x+16,y,1.9,0,PI*2);g.fill();
+        }
+      }
+      g.restore();
+      // Slight overhang, a recessed joint, and a narrow metallic edge to the lid.
+      if(!top) {
+        rect(g,satin(g,["#250718a8","#21061400"],0,19,0,33),0,19,120,14);
+        rect(g,satin(g,[light,base,base,shade],0,0,4,22),0,0,120,21);
+        rect(g,"#ffedb9c7",0,17,120,1.8);
+        rect(g,"#fff8e86e",0,0,2,120);
+        rect(g,"#27051038",0,117,120,3);
+      }
+      rect(g,"#2109003f",47,0,31,120);
+      rect(g,satin(g,tape,45,0,74,0),45,0,29,120);
+      rect(g,"#fff3cdba",46,0,1.2,120);
+      rect(g,"#fff3cdb5",71,0,1,120);
+      if(top){
+        rect(g,satin(g,tape,0,42,0,78),0,42,120,36);
+        rect(g,"#fff5ceaa",0,43,120,2);
+        const a=g.createRadialGradient(63,55,0,63,57,48);
+        a.addColorStop(0,"#170411ad");a.addColorStop(1,"#18091600");
+        rect(g,a,0,0,120,120);
+      } else {
+        rect(g,"#fff8dc80",0,0,120,2.4);
+        rect(g,"#30010a44",0,20,120,2.5);
+        rect(g,"#fff0d095",45,18,29,1.6);
+      }
+    });
+  }
+  function bow(tape,variant) {
+    return art(144,92,g=>{
+      const fill=(d,paint,edge)=>{
+        const p=new Path2D(d);
+        g.fillStyle=paint;g.fill(p);
+        if(edge){g.strokeStyle=edge;g.lineWidth=1.1;g.stroke(p)}
+      };
+      g.translate(72,55);
+      for(const side of [-1,1]){
+        g.save();
+        g.scale(side,side===1?1:.95);
+        g.rotate(side*(variant%2 === 1 ? .13 : -.08));
+        fill("M0 -4 Q23 -1 49 19 L32 18 L30 30 Q15 9 0 5Z",satin(g,tape,14,17,27,-1));
+        fill("M0 0 Q12 -21 38 -35 C58 -45 72 -17 57 -9 Q35 4 0 3Z",
+          satin(g,tape,19,-37,36,1),"#fff1b090");
+        fill("M13 -5 C27 -24 63 -43 55 -15 Q44 0 13 -5Z",
+          satin(g,[tape[3],tape[0],tape[0],tape[1]],18,-26,50,-10));
+        fill("M0 1 Q41 -3 58 -16 Q59 -3 41 -1 Q17 4 0 3Z",
+          satin(g,tape,12,1,53,-9),"#ffefba88");
+        fill("M3 -2 Q28 -46 49 -36 Q31 -36 5 -1Z","#fff4c7ab");
+        g.restore();
+      }
+      fill("M-11 -8 Q0 -14 11 -8 L9 6 Q0 12 -10 6Z",satin(g,tape,-10,-7,11,4),"#ffdd949e");
+    });
+  }
+  const shade = art(120,60,g=>{
+    g.scale(1,.5);
+    const a=g.createRadialGradient(60,60,7,60,60,60);
+    a.addColorStop(0,"#030718cd");a.addColorStop(.56,"#0b152f82");a.addColorStop(1,"#18244300");
+    rect(g,a,0,0,120,120);
+  });
+  // Position, footprint, box height, viewing angle, and wrapping paper.
+  const boxes = [
+    [-113,558,53,47,.48,0], [84,555,51,54,.57,2], [-60,561,43,36,.34,5],
+    [145,563,48,35,.45,1], [-165,566,36,30,.59,2],
+    [34,571,42,30,.38,3], [-15,581,43,33,.57,4],
+    [-87,583,46,30,.38,6], [108,584,48,28,.32,0],
+  ].map(([x,y,w,h,yaw,id],i)=>({x,y,w,h,yaw,id,i,face:wrap(id,false),lid:wrap(id,true),
+    bow:bow(paper[id][3],i),depth:w*(i%2 ? .61 : .72)}));
+  function face(g,c,x,y,ux,uy,vx,vy,shade) {
+    g.save();g.transform(ux/120,uy/120,vx/120,vy/120,x,y);
+    g.drawImage(c,0,0,120,120);
+    if(shade) rect(g,shade,0,0,120,120);
+    g.restore();
+  }
+  function draw(g,t,rot,spread,available) {
+    const turn=rot-.37;
+    for(const box of boxes){
+      const {x,y,w,h,i,depth}=box;
+      const a=box.yaw + .20*sin(turn + i*1.7);
+      const sn=sin(a), cs=cos(a), elevation=.28;
+      const frontX=w*cs, frontY=w*sn*elevation;
+      const sideX=depth*sn, sideY=-depth*cs*elevation;
+      const left=-(frontX+sideX)/2, rim=-(frontY+sideY)/2;
+      const dx=sin(turn + i*.7)*(y-538)*.21;
+      const limit=available-w*.68-3;
+      const px=Math.max(-limit, Math.min(limit,x+dx+spread*(x*.18+12*sin(t*.45+i))));
+      const lift=spread*(80+21*(i%4)+7*sin(t*.7+i));
+      const py=y-lift+cos(turn+i)*1.8;
+      g.save();
+      g.globalAlpha=1-spread;
+      g.drawImage(shade,px-w*.84,y-w*.27,w*1.77,w*.56);
+      g.globalAlpha=1-.36*spread;
+      g.translate(px,py-h);
+      g.rotate(spread*.17*sin(i*6.85+t*.33));
+      face(g,box.face,left+frontX-.3,rim+frontY,sideX+.4,sideY,0,h,"#0f092549");
+      face(g,box.face,left,rim,frontX+.24,frontY,0,h);
+      face(g,box.lid,left-.42,rim+.2,frontX+.62,frontY,sideX+.2,sideY-.3,"#fff1cf1d");
+      if(i%3!==1) {
+        g.strokeStyle="#ffe2a6";g.lineWidth=.65;
+        g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(-w*.2,1,-w*.25,h*.38);g.stroke();
+        g.save();g.translate(-w*.25,h*.38);g.rotate(.34);
+        g.fillStyle="#713c2e80";g.fillRect(-w*.072,0,w*.176,w*.23);
+        g.fillStyle="#fff2d1";g.fillRect(-w*.088,-.6,w*.176,w*.23);
+        g.fillStyle="#b72830";g.beginPath();g.arc(0,w*.112,w*.044,0,PI*2);g.fill();
+        g.restore();
+      }
+      const span=w*(.9+.055*sin(i*3));
+      g.rotate(.12*sin(turn+i));
+      g.drawImage(box.bow,-span*.5,-span*55/144,span,span*92/144);
+      g.restore();
+    }
+  }
+  return draw;
+}
+
+</script>
+    <script>
+// A rotating spruce built from tiers of projected branches. The detailed needles,
+// lacquered ornaments, paper and lights are rasterized only when green is chosen.
+function createWinterTree() {
+  const {PI, sin, cos, max, min, abs, sqrt} = Math, TAU = PI * 2;
+  let seed = 23101;
+  const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  function sprite(w,h,paint,ratio=2) {
+    const c=document.createElement("canvas");
+    c.width=w*ratio; c.height=h*ratio;
+    const g=c.getContext("2d");
+    g.scale(ratio,ratio); paint(g);
+    return c;
+  }
+  function disc(g,x,y,r,fill) {
+    g.fillStyle=fill;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();
+  }
+  function gradient(v,colors) {
+    colors.forEach((c,i)=>v.addColorStop(i/(colors.length-1),c));
+    return v;
+  }
+  function prism(g,x,y,rx,ry,fill) {
+    g.fillStyle=fill;g.beginPath();
+    for(let i=0;i<8;i++) {
+      const r=i%2 ? .12 : 1, a=i*PI/4;
+      g.lineTo(x+r*rx*cos(a),y+r*ry*sin(a));
+    }
+    g.closePath();g.fill();
+  }
+  const drawGifts = createParcels();
+  const light = sprite(64,64,g=>{
+    const v=g.createRadialGradient(32,32,0,32,32,32);
+    for(const [at,c] of [[0,"#fffff3"],[.075,"#fffddc"],[.14,"#ffde85"],
+      [.27,"#ffae36ac"],[.53,"#ff9d273c"],[1,"#ffab2800"]]) v.addColorStop(at,c);
+    disc(g,32,32,32,v);
+  });
+  const star = sprite(144,144,g=>{
+    g.translate(72,72);
+    g.drawImage(light,-70,-70,140,140);
+    const p=Array.from({length:10},(_,i)=>{
+      const a=i*PI/5-PI/2, r=i%2?13.8:32;
+      return [r*cos(a),r*sin(a)];
+    });
+    const face=["#ffe49a","#965420","#fff9c1","#e29435","#bd762a",
+      "#fff4ad","#ffcd68","#ab561e","#fffbe3","#ffc254"];
+    g.lineJoin="round";
+    for(let i=0;i<10;i++){
+      g.beginPath();g.moveTo(0,0);g.lineTo(...p[i]);g.lineTo(...p[(i+1)%10]);g.closePath();
+      g.fillStyle=gradient(g.createLinearGradient(0,0,...p[i]),["#fffcd7",face[i],face[i]]);
+      g.fill();g.strokeStyle="#fff2ab93";g.lineWidth=.65;g.stroke();
+    }
+    g.beginPath();p.forEach(xy=>g.lineTo(...xy));g.closePath();
+    g.strokeStyle="#fffac7";g.lineWidth=1.2;g.stroke();
+    g.drawImage(light,-18,-18,36,36);
+    prism(g,-7,-6,16,23,"#fffde7e8");
+    prism(g,17,5,4,7,"#fff6b7");
+  });
+  const palettes=[
+    ["#031e21","#07382f","#12523f","#21805b","#60ae7c","#add8aa"],
+    ["#042526","#0b4336","#196047","#278458","#6eb87a","#cce6ab"],
+    ["#041e24","#093733","#10534b","#2e786a","#66aa99","#b8e3d6"],
+    ["#082027","#0b4037","#22593c","#41885b","#84ad72","#d7dba0"],
+  ];
+  function spray(index) {
+    const shades=palettes[index%4], frost=index>=8;
+    return sprite(124,96,g=>{
+      g.lineCap="round";g.translate(6,42);
+      // Draw each spray from dark, twig-shaped shadows to fine illuminated tips.
+      const curve=5+rnd()*8;
+      const stalk=x=>curve*sin(PI*x/106)-.05*x;
+      const twigs=[];
+      for(let i=0;i<18;i++){
+        const u=i/18, x=5+u*78;
+        const angle=(i%2 ? 1 : -1)*(.52+rnd()*.53)*(1-u*.44);
+        const len=16+(1-u)*(19+rnd()*8);
+        twigs.push([x,stalk(x),cos(angle)*len,sin(angle)*len]);
+      }
+      twigs.push([60,stalk(60),42,-stalk(60)-3]);
+      for(const [x,y,dx,dy] of twigs) {
+        const k=sqrt(dx*dx+dy*dy), nx=dy/k, ny=-dx/k;
+        g.fillStyle=shades[0];
+        g.beginPath();g.moveTo(x-5,y);
+        g.lineTo(x+.36*dx+nx*7,y+.36*dy+ny*7);
+        g.lineTo(x+dx,y+dy);g.lineTo(x+.36*dx-nx*7,y+.36*dy-ny*7);
+        g.fill();
+        const paths=shades.map(()=>new Path2D());
+        for(let j=0;j<43;j++){
+          const s=j/44, sign=j%2?1:-1, len=(.5+.5*(1-s))*(5+rnd()*8);
+          const px=x+dx*s, py=y+dy*s;
+          const strength=.24+.44*s+.31*rnd()-(sign<0 ? .17 : 0);
+          const p=paths[min(5,max(0,Math.floor(strength*5)))];
+          p.moveTo(px,py);
+          p.lineTo(px+dx/k*len*.83+nx*len*sign,py+dy/k*len*.83+ny*len*sign);
+        }
+        paths.forEach((p,j)=>{
+          g.lineWidth=j<=1?2.6:j===2?1.85:1.12;
+          g.strokeStyle=shades[j];g.stroke(p);
+        });
+        if(frost && dy<0) {
+          for(let j=0;j<12;j++) {
+            const u=.45+rnd()*.66;
+            disc(g,x+u*dx+rnd()*4,y+u*dy-rnd()*5,.39+rnd()*1.3,"#daf3edbc");
+          }
+        }
+      }
+    });
+  }
+  const needles=Array.from({length:12},(_,i)=>spray(i));
+  const baubles=[
+    ["#fff6cc","#ff725c","#c20e26","#440724","#ff9280"],
+    ["#fffbea","#fff2a6","#eb9c2a","#753414","#ffd67e"],
+    ["#fff","#fffde8","#d0d9ce","#484d5c","#ffefc5"],
+    ["#ffecbc","#f96151","#9b1429","#3c0615","#e6412b"],
+    ["#d1ffea","#62dbcc","#138c7c","#0b2d35","#a7fbe4"],
+  ].map((colors,i)=>sprite(64,78,g=>{
+    g.strokeStyle="#e3b455";g.lineWidth=1.55;
+    g.beginPath();g.ellipse(32,8,4,5,0,0,TAU);g.stroke();
+    g.fillStyle=gradient(g.createLinearGradient(24,0,40,0),["#844718","#ffeb96","#b96a22","#fff1b2"]);
+    g.fillRect(24,11,16,10);
+    const [hi,mid,base,low,rim]=colors;
+    const paint=g.createRadialGradient(23,29,0,32,44,30);
+    [[0,hi],[.16,mid],[.48,base],[.79,low],[.9,low],[1,rim]].forEach(([at,c])=>paint.addColorStop(at,c));
+    disc(g,32,45,29,paint);
+    g.save();g.clip();
+    g.beginPath();g.ellipse(32,44,29,13,0,0,PI);
+    g.strokeStyle="#fff3a050";g.lineWidth=2;g.stroke();
+    if(i%2===1) {
+      g.strokeStyle="#fff1b9cf";g.lineWidth=1.45;
+      g.translate(32,47);
+      for(let j=0;j<6;j++){
+        g.rotate(TAU/6);g.beginPath();g.moveTo(0,0);g.lineTo(0,-15);
+        g.moveTo(-4,-11);g.lineTo(0,-7);g.lineTo(4,-11);g.stroke();
+      }
+    }
+    g.restore();
+    g.beginPath();g.ellipse(19,29,7.25,3.1,-.65,0,TAU);g.fillStyle="#ffffffdf";g.fill();
+    disc(g,29,24,1.8,"#fff");
+    g.beginPath();g.arc(32,45,25,.46,1.49);
+    g.strokeStyle="#ffdea680";g.lineWidth=1.6;g.stroke();
+  }));
+  // A continuous evergreen interior prevents the night sky showing through
+  // the crown when the outer boughs turn edge-on.
+  const heart = sprite(386,522,g=>{
+    g.translate(193,0);
+    for(let i=10;i>=0;i--){
+      const u=i/10, r=10+u*137, y=61+u*413;
+      g.beginPath(); g.moveTo(0,max(28,y-105));
+      for(let j=-28;j<=28;j++){
+        const f=j/28;
+        g.lineTo(r*f,y+14-abs(f)*20+rnd()*7);
+      }
+      g.closePath();
+      g.fillStyle=gradient(g.createLinearGradient(0,y-76,0,y+24),["#071d20","#143e30","#082e28","#02161a"]);
+      g.fill();
+      g.save();g.clip();
+      for(let k=0;k<45;k++) {
+        g.globalAlpha=.42;
+        g.drawImage(needles[(k*3+i)%8],sin(k*2.4)*r-27,y-(k*53%106),58,43);
+      }
+      g.restore();
+    }
+  });
+  const snow = sprite(482,92,g=>{
+    g.translate(241,49);
+    g.save();g.scale(1,.163);
+    const pool=g.createRadialGradient(0,0,10,0,0,239);
+    [[0,"#f5dfb65e"],[.49,"#a3c1da74"],[.76,"#9ccaf248"],[1,"#4572a400"]].forEach(([a,c])=>pool.addColorStop(a,c));
+    disc(g,0,0,239,pool);
+    g.restore();
+    for(let i=0;i<600;i++){
+      const a=rnd()*TAU,r=sqrt(rnd());
+      const x=223*cos(a)*r,y=33*sin(a)*r;
+      g.globalAlpha=.07+.41*rnd();
+      disc(g,x,y,.18+rnd()*.96,i%3?"#d5f1ff":"#ffdfa0");
+      if(i%91===0) prism(g,x,y,2.5,3.6,"#fffbd7");
+    }
+    g.globalAlpha=1;
+    for(let j=0;j<2;j++){
+      g.strokeStyle=j?"#ffebad46":"#a3d3ff45";g.lineWidth=.7;
+      g.beginPath();g.ellipse(0,0,209+17*j,29+j*5,0,0,TAU);g.stroke();
+    }
+  });
+  const trunk = sprite(38,120,g=>{
+    g.beginPath();
+    g.moveTo(10,0);g.lineTo(28,0);
+    g.bezierCurveTo(28,86,29,104,37,114);
+    g.quadraticCurveTo(18,122,1,114);
+    g.bezierCurveTo(9,102,10,88,10,0);
+    g.clip();
+    g.fillStyle=gradient(g.createLinearGradient(6,0,32,0),
+      ["#30191e","#a46b44","#754026","#41231d","#23191b"]);
+    g.fillRect(0,0,38,120);
+    for(let i=0;i<140;i++){
+      const x=4+30*rnd(),y=31+rnd()*86;
+      g.strokeStyle=i%3?"#210d164d":"#ffc37757";g.lineWidth=.35+rnd();
+      g.beginPath();g.moveTo(x,y);
+      g.quadraticCurveTo(x+3*rnd()-1.5,y+8,x+3*rnd()-1.5,y+8+rnd()*27);g.stroke();
+    }
+    g.fillStyle=gradient(g.createLinearGradient(0,37,0,118),
+      ["#051016","#07150ece","#29151410","#f1aa541c","#081624ae"]);
+    g.fillRect(0,0,38,120);
+  });
+  const objects=[];
+  function add(type,y,r,angle,size,extra={}) {
+    objects.push({type,y,r,angle,size,phase:rnd()*TAU,depth:0,x:0,screenY:0,...extra});
+  }
+  const radius=u=>14+169*u;
+  for(let j=0;j<=14;j++){
+    const u=j/14, R=radius(u)+5+4*sin(j*2.2), base=54+421*u;
+    const count=10+j;
+    for(let k=0;k<count;k++) {
+      const a=k*TAU/count+j*2.4+rnd()*.17;
+      for(let m=0;m<3;m++) {
+        const outer=m===0;
+        const r=R*(outer ? .965+rnd()*.09 : m===1 ? .75+rnd()*.12 : .49+rnd()*.18);
+        const y=base+(outer?0:m===1?-11:-21)+rnd()*(9+6*u)-6;
+        const length=(20+u*57)*(.72+.36*rnd())*(outer?1:.91);
+        add("branch",y,r,a+m*.27,length,{
+          image:needles[Math.floor(rnd()*8)+(outer&&rnd()<.32?4:0)],
+          droop:(8+u*13)*(.68+rnd()*.76), outer,
+        });
+      }
+    }
+  }
+  // The cords turn through the foliage, with a slack curve between attachment points.
+  function garland(turns,offset,count,kind) {
+    const point=u=>{
+      const a=offset+TAU*turns*u;
+      const sag=sin(a*2.5)**2 * (6+u*9);
+      return {y:49+413*u+sag,r:radius(u)-1+u*4,a};
+    };
+    let last=point(0);
+    for(let i=1;i<=count;i++){
+      const p=point(i/count), u=(i-.5)/count;
+      add(kind,(last.y+p.y)/2,(last.r+p.r)/2,(last.a+p.a)/2,
+        kind==="sash" ? 2.3+u*4.2 : 1.1,{p0:last,p1:p,u});
+      if(kind==="cord" && i%3===0) add("bulb",p.y,p.r+1.5,p.a,10+rnd()*11);
+      last=p;
+    }
+  }
+  garland(3.34,1.06,224,"sash");
+  garland(4.67,3.47,306,"cord");
+  for(let i=0;i<67;i++){
+    const u=sqrt((i+.55)/67), a=2.39996*i;
+    add("ball",47+427*u,radius(u)*(.945+.078*rnd()),a,9+u*6+8*rnd(),
+      {image:baubles[[0,1,2,3,1,4,0,2,1][i%9]]});
+  }
+  for(let i=0;i<265;i++){
+    const u=sqrt(rnd());
+    add("bulb",45+438*u,radius(u)*(.78+rnd()*.3),i*2.39996,6+rnd()**2*19);
+  }
+  const stroke=(g,ax,ay,bx,by,color,width)=>{
+    g.strokeStyle=color;g.lineWidth=width;g.beginPath();
+    g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();
+  };
+  // One continuous velvet band. Edge threads follow the long sides only.
+  const velvet = Array.from({length:96}, (_,i)=>{
+    const v=i/95;
+    return "rgb("+Math.round(118+128*v)+" "+Math.round(6+51*v*v)+" "+Math.round(26+29*v)+")";
+  });
+  function trim(g,o,s,phase,spread) {
+    const a=o.p0,b=o.p1;
+    const r1=a.r+(26+a.r*.61)*spread, r2=b.r+(26+b.r*.61)*spread;
+    const y1=a.y+s*(84-a.y*.31+14*sin(a.a)),y2=b.y+s*(84-b.y*.31+14*sin(b.a));
+    const x0=r1*cos(a.a+phase),x1=r2*cos(b.a+phase);
+    const y0=y1+r1*sin(a.a+phase)*.095, end=y2+r2*sin(b.a+phase)*.095;
+    if(o.type==="cord"){
+      stroke(g,x0,y0,x1,end,"#f9cf74b0",.88);
+      return;
+    }
+    const wave=sin(o.angle*2.07+.28);
+    const half=o.size*(.34+.19*abs(wave))*(.3+.7*abs(o.sn));
+    const a0=x0+(x0-x1)*.028, a1=x1+(x1-x0)*.028;
+    g.fillStyle=velvet[Math.round((wave+1)*47.5)];
+    g.beginPath();g.moveTo(a0,y0-half);g.lineTo(a1,end-half);
+    g.lineTo(a1,end+half);g.lineTo(a0,y0+half);g.closePath();g.fill();
+    stroke(g,x0,y0-half,x1,end-half,"#ffdc8e",.78);
+    stroke(g,x0,y0+half,x1,end+half,"#ecaa4c",.63);
+  }
+  function draw(g,w,h,t,s,rot,L) {
+    const scale=L.height/600;
+    const phase=rot-.37+s*.23;
+    const available=min(L.cx,w-L.cx)/scale;
+    const spread=s*max(.08,min(1.04,(available-202)/143));
+    g.save();
+    g.translate(L.cx,L.top);
+    g.scale(scale,scale);
+    g.lineCap="round";
+    g.save();
+    g.globalAlpha=1-s;
+    g.drawImage(snow,-241,517,482,92);
+    g.drawImage(trunk,-19,446,38,120);
+    g.restore();
+    for(const o of objects) {
+      const a=o.angle+phase;
+      o.cs=cos(a);o.sn=sin(a);
+      const branch=o.type==="branch";
+      const tuck=o.type==="ball"?(1-abs(o.sn))*(7+o.r*.025)*(1-s):0;
+      const r=branch?o.r*(1-.18*s):o.r-tuck+(26+.61*o.r)*spread;
+      o.x=r*o.cs;
+      const z=r*o.sn;
+      // Draw the lights and ribbon just above the needles on the near side.
+      o.depth=z+(branch ? 0 : max(0,o.sn)*(o.type==="bulb" ? 20 : 10)*(1-s));
+      o.screenY=o.y+z*.095+s*(branch?80-.24*o.y:84-o.y*.31+14*sin(o.angle));
+    }
+    objects.sort((a,b)=>a.depth-b.depth);
+    let filled=false;
+    for(const o of objects){
+      if(!filled&&o.depth>=0){
+        g.save();
+        g.globalAlpha=1-.55*s;
+        g.translate(0,80*s);
+        g.scale(1-.18*s,1-.24*s);
+        g.drawImage(heart,-193,0,386,522);g.restore();
+        filled=true;
+      }
+      const {x,screenY:y,size,sn,cs}=o;
+      if(o.type==="branch"){
+        const stretch=.12+.88*abs(cs);
+        // Each spray points from an interior attachment point to its projected tip.
+        const extent=size*stretch, drop=o.droop+size*.19*sn;
+        const length=sqrt(extent*extent+drop*drop);
+        const skew=cs<0?-1:1;
+        const thick=size*(o.outer ? .76 : .69)*(.8+.2*abs(cs));
+        g.save();
+        g.translate(x,y);
+        g.transform(skew*extent/length,drop/length,-skew*drop/length,extent/length,0,0);
+        g.globalAlpha=(.93-.29*s)*(o.outer?1:.9);
+        g.drawImage(o.image,-length*1.06,-thick*.43,length*1.19,thick);
+        g.restore();
+      } else if(o.type==="bulb"){
+        const v=.73+.27*sin(t*1.55+o.phase);
+        const d=size*v;
+        g.drawImage(light,x-d*.5,y-d*.5,d,d);
+        if(d>18.8) prism(g,x,y,d*.134,d*.235,"#fff6b6e8");
+      } else if(o.type==="ball"){
+        const k=size*(.95+.10*sn);
+        if(s<.98) stroke(g,x-cs*6*(1-s),y-k*.95,x,y-k*.4,"#e5bb6caa",.69);
+        g.drawImage(o.image,x-k*.5,y-k*.53,k,k*1.22);
+      } else {
+        trim(g,o,s,phase,spread);
+      }
+    }
+    drawGifts(g,t,rot,s,available);
+    const edge=96+sin(t*1.3)*2;
+    g.drawImage(light,-65,-39+70*s,130,130);
+    g.drawImage(star,-edge*.5,25+70*s-edge*.5,edge,edge);
+    g.restore();
+  }
+  return {draw};
+}
+
+</script>
+    <script>
 // All user input stays in memory. Only pinned, static MediaPipe files enter Cache Storage.
 function createGestureControl({ video, onStatus, onPose, onTurn, onFrame }) {
   const root = new URL("./assets/vision/", document.baseURI).href;
@@ -2128,479 +2715,6 @@ function createGestureControl({ video, onStatus, onPose, onTurn, onFrame }) {
     <script>
       "use strict";
 
-      // A fine layer of evergreen foliage behind the larger needle sprays.
-      function createForestCore() {
-        const cache = document.createElement("canvas");
-        cache.width = 512;
-        cache.height = 680;
-        const g = cache.getContext("2d");
-        let seed = 53781;
-        const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-        const shades = [
-          "#163b2d",
-          "#1a4431",
-          "#24523a",
-          "#2f6245",
-          "#416d4e",
-          "#588764",
-          "#749578",
-        ];
-        for (let i = 0; i < 14500; i++) {
-          const y = Math.sqrt(rnd()) * 0.808 + 0.083,
-            t = (y - 0.083) / 0.808;
-          const layer = (t * 10.2) % 1,
-            a = rnd() * 6.28,
-            strength = 0.73 + 0.27 * layer;
-          const r = (0.007 + 0.292 * t) * strength * Math.sqrt(rnd());
-          const x = 0.5 + (Math.cos(a) * r * 680) / 512,
-            z = Math.sin(a) * r;
-          const yy = y + z * 0.1;
-          const index = Math.min(
-            6,
-            Math.max(0, Math.floor(1.1 + 1.15 * Math.sin(a - 1.2) + rnd() * 3.3)),
-          );
-          g.fillStyle = shades[index];
-          g.globalAlpha = 0.52 + rnd() * 0.45;
-          const size = 0.65 + 1.23 * rnd() + 0.45 * t;
-          g.fillRect(x * 512, yy * 680, size, size * (0.7 + rnd() * 0.5));
-        }
-        g.globalAlpha = 1;
-        return function (ctx, lay, s) {
-          ctx.save();
-          ctx.globalAlpha = 0.87 - s * 0.43;
-          const W = ((lay.height * 512) / 680) * (1 - s * 0.24);
-          ctx.drawImage(
-            cache,
-            lay.cx - W / 2,
-            lay.top + lay.height * 0.13 * s,
-            W,
-            lay.height * (1 - 0.24 * s),
-          );
-          ctx.restore();
-        };
-      }
-      function createWinterTree() {
-        const TAU = Math.PI * 2,
-          arr = [];
-        let seed = 49320;
-        const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-        function sprite(w, h, fn) {
-          const c = document.createElement("canvas");
-          c.width = w;
-          c.height = h;
-          fn(c.getContext("2d"));
-          return c;
-        }
-        function shape(g, p, col) {
-          g.beginPath();
-          p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-          g.closePath();
-          g.fillStyle = col;
-          g.fill();
-        }
-        const leaves = Array.from({ length: 12 }, (_, i) =>
-          sprite(90, 52, (g) => {
-            const palette = [
-              ["#183f30", "#29583d", "#3b7250", "#739671"],
-              ["#153e31", "#23583e", "#46825d", "#70a079"],
-              ["#164436", "#346a4c", "#598560", "#8caa83"],
-            ][i % 3];
-            g.lineCap = "round";
-            for (let f = 0; f < 11; f++) {
-              const x0 = 3 + rand() * 22,
-                y0 = 15 + rand() * 8,
-                x1 = 41 + rand() * 38,
-                y1 = 8 + rand() * 26;
-              g.strokeStyle = palette[0];
-              g.lineWidth = 1.9;
-              g.beginPath();
-              g.moveTo(x0, y0);
-              g.lineTo(x1, y1);
-              g.stroke();
-              for (let j = 0; j < 24; j++) {
-                const u = j / 24,
-                  x = x0 + (x1 - x0) * u,
-                  y = y0 + (y1 - y0) * u,
-                  len = (4 + rand() * 12) * (1 - u * 0.7);
-                g.strokeStyle = palette[Math.floor(rand() * 4)];
-                g.lineWidth = 0.8 + rand() * 0.65;
-                g.beginPath();
-                g.moveTo(x, y);
-                g.lineTo(x + len * 0.87, y + (j % 2 ? -0.77 : 0.79) * len);
-                g.stroke();
-              }
-            }
-          }),
-        );
-        const light = sprite(56, 56, (g) => {
-          const v = g.createRadialGradient(28, 28, 0, 28, 28, 28);
-          [
-            [0, "#fffdec"],
-            [0.13, "#fff2b1"],
-            [0.32, "#ffcb69b8"],
-            [0.63, "#e4a24733"],
-            [1, "#d49a3700"],
-          ].forEach(([n, c]) => v.addColorStop(n, c));
-          g.fillStyle = v;
-          g.fillRect(0, 0, 56, 56);
-        });
-        const balls = [
-          ["#ffd0bd", "#b14848", "#651e32"],
-          ["#fff0bc", "#d3a45c", "#78603c"],
-          ["#fffef5", "#dddccb", "#8d9c91"],
-          ["#d9ead5", "#93afa0", "#456659"],
-        ].map(([hi, mid, lo]) =>
-          sprite(54, 61, (g) => {
-            g.strokeStyle = "#c4ab72";
-            g.lineWidth = 1.4;
-            g.beginPath();
-            g.ellipse(27, 7, 3.5, 4, 0, 0, TAU);
-            g.stroke();
-            g.fillStyle = "#b79961";
-            g.fillRect(22, 9, 10, 7);
-            const v = g.createRadialGradient(19, 25, 1, 26, 37, 24);
-            v.addColorStop(0, hi);
-            v.addColorStop(0.36, mid);
-            v.addColorStop(0.88, lo);
-            v.addColorStop(1, mid);
-            g.fillStyle = v;
-            g.beginPath();
-            g.arc(27, 36, 22, 0, TAU);
-            g.fill();
-            g.fillStyle = "#fff5d9bb";
-            g.beginPath();
-            g.ellipse(18, 25, 3, 2, -0.6, 0, TAU);
-            g.fill();
-          }),
-        );
-        const presents = [
-          ["#c8aa89", "#967759", "#ead4b1", "#ffeecc"],
-          ["#ae5658", "#70343b", "#cf8171", "#ecc58e"],
-          ["#92b5a7", "#557b70", "#c5d7bf", "#faebc7"],
-        ].map(([f, s, top, r]) =>
-          sprite(84, 82, (g) => {
-            shape(
-              g,
-              [
-                [7, 33],
-                [52, 39],
-                [52, 76],
-                [8, 70],
-              ],
-              f,
-            );
-            shape(
-              g,
-              [
-                [52, 39],
-                [77, 29],
-                [76, 67],
-                [52, 76],
-              ],
-              s,
-            );
-            shape(
-              g,
-              [
-                [7, 33],
-                [32, 23],
-                [77, 29],
-                [52, 39],
-              ],
-              top,
-            );
-            shape(
-              g,
-              [
-                [25, 35],
-                [31, 36],
-                [31, 73],
-                [25, 72],
-              ],
-              r,
-            );
-            shape(
-              g,
-              [
-                [25, 35],
-                [48, 25],
-                [54, 26],
-                [31, 36],
-              ],
-              r,
-            );
-            shape(
-              g,
-              [
-                [62, 35],
-                [67, 33],
-                [66, 70],
-                [61, 72],
-              ],
-              r,
-            );
-            shape(
-              g,
-              [
-                [18, 29],
-                [24, 26],
-                [67, 33],
-                [61, 36],
-              ],
-              r,
-            );
-            g.strokeStyle = r;
-            g.lineWidth = 2.4;
-            g.beginPath();
-            g.moveTo(43, 30);
-            g.bezierCurveTo(17, 25, 21, 1, 43, 30);
-            g.bezierCurveTo(49, 3, 74, 12, 43, 30);
-            g.stroke();
-          }),
-        );
-        function add(kind, y, r, a, size, img, drift, extra = {}) {
-          arr.push({
-            kind,
-            y,
-            r,
-            a,
-            size,
-            img,
-            drift,
-            phase: rand() * TAU,
-            id: arr.length,
-            ...extra,
-          });
-        }
-        for (let i = 0; i < 1220; i++) {
-          const u = Math.sqrt(rand()),
-            layer = (u * 9.7) % 1;
-          add(
-            "fir",
-            38 + 493 * u,
-            (6 + 187 * u) * (0.72 + 0.28 * layer) * Math.sqrt(0.09 + rand() * 0.91),
-            rand() * TAU,
-            13 + u * (16 + 17 * rand()),
-            leaves[i % 12],
-            8 + rand() * 28,
-          );
-        }
-        for (let i = 0; i < 234; i++) {
-          const u = Math.sqrt(rand());
-          add(
-            "light",
-            42 + 488 * u,
-            (6 + 181 * u) * (0.8 + rand() * 0.22),
-            rand() * TAU,
-            5 + rand() * 9,
-            light,
-            30 + rand() * 93,
-          );
-        }
-        for (let i = 0; i < 50; i++) {
-          const u = Math.sqrt((i + 0.45) / 50);
-          add(
-            "ball",
-            42 + 482 * u,
-            8 + 187 * u,
-            i * 2.39996,
-            9 + rand() * 13,
-            balls[i % 4],
-            49 + rand() * 117,
-          );
-        }
-        for (let i = 0; i < 7; i++)
-          add(
-            "gift",
-            550 + (i % 3) * 4,
-            68 + i * 13,
-            i * 2.41 - 0.75,
-            39 + (i % 3) * 10,
-            presents[i % 3],
-            58 + rand() * 83,
-          );
-        const bands = [
-          { a: 0.25, turn: 3.2, w: 3.75, col: ["#93622f", "#cc954c", "#edc37c", "#f8db9e"] },
-          { a: 2.54, turn: 2.13, w: 2.9, col: ["#702931", "#94333b", "#b74243", "#cd6358"] },
-          { a: 3.04, turn: 4.1, w: 0.84, col: ["#9c7040", "#c5a16b", "#e5cc94", "#ffdfab"] },
-        ];
-        for (let j = 0; j < bands.length; j++) {
-          const b = bands[j],
-            n = Math.ceil(b.turn * 44);
-          for (let i = 0; i < n; i++) {
-            const u = (i + 0.5) / n;
-            add(
-              "band",
-              52 + 478 * u,
-              12 + 187 * u,
-              b.a + TAU * b.turn * u,
-              b.w,
-              null,
-              40 + 116 * u,
-              { b, u, n, j },
-            );
-          }
-        }
-        const star = sprite(160, 160, (g) => {
-          g.drawImage(light, 0, 0, 160, 160);
-          const p = Array.from({ length: 10 }, (_, i) => {
-            const a = (i * Math.PI) / 5 - Math.PI / 2,
-              r = i % 2 ? 16 : 40;
-            return [80 + r * Math.cos(a), 80 + r * Math.sin(a)];
-          });
-          for (let i = 0; i < 10; i++)
-            shape(
-              g,
-              [[80, 80], p[i], p[(i + 1) % 10]],
-              ["#ffedb3", "#cd9950", "#fff5ce", "#e1b568", "#f0ce8a"][i % 5],
-            );
-          g.lineWidth = 1.5;
-          g.strokeStyle = "#ffedbd";
-          g.beginPath();
-          p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-          g.closePath();
-          g.stroke();
-        });
-        // Metallic ribbon color varies smoothly around the front and back of the tree.
-        for (const band of bands) {
-          const stops = band.col.map((hex) =>
-            [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)),
-          );
-          band.lut = Array.from({ length: 96 }, (_, i) => {
-            const u = (i * 3) / 95,
-              j = Math.min(2, Math.floor(u)),
-              mix = u - j;
-            return (
-              "rgb(" +
-              stops[j].map((v, k) => Math.round(v + (stops[j + 1][k] - v) * mix)).join(",") +
-              ")"
-            );
-          });
-        }
-        const core = createForestCore();
-        function draw(g, w, h, t, s, rot, L) {
-          core(g, L, s);
-          g.save();
-          g.translate(L.cx, L.top);
-          g.scale(L.height / 600, L.height / 600);
-          const spread = s * Math.min(1.23, Math.max(0.78, (w / L.height) * 0.74));
-          g.save();
-          g.translate(0, 564);
-          g.scale(1 + spread * 0.3, 0.137);
-          const fog = g.createRadialGradient(0, 0, 0, 0, 0, 228);
-          fog.addColorStop(0, "#97ba8d2d");
-          fog.addColorStop(1, "#97ba8d00");
-          g.fillStyle = fog;
-          g.fillRect(-230, -230, 460, 460);
-          g.restore();
-          for (let j = 0; j < 3; j++) {
-            g.lineWidth = 0.8;
-            g.strokeStyle = "rgba(211,194,149," + (0.18 - j * 0.039) + ")";
-            g.beginPath();
-            g.ellipse(0, 565, 151 + j * 35 + spread * 41, 18 + j * 5, 0, 0, TAU);
-            g.stroke();
-          }
-          g.save();
-          g.globalAlpha = 1 - s;
-          g.fillStyle = "#554335";
-          g.fillRect(-7, 518, 14, 36);
-          g.restore();
-          for (const o of arr) {
-            const a = o.a + rot + s * 0.21,
-              R =
-                o.kind === "fir"
-                  ? o.r * (1 - 0.24 * s) + o.drift * 0.28 * spread
-                  : o.r + o.drift * spread,
-              Y0 =
-                o.kind === "fir"
-                  ? o.y * (1 - 0.24 * s) + 78 * s
-                  : o.kind === "band"
-                    ? o.y * (1 - 0.29 * s) + 76 * s
-                    : o.y,
-              Y =
-                Y0 +
-                (o.kind === "gift"
-                  ? -s * (64 + (o.id % 4) * 23)
-                  : o.kind === "band"
-                    ? Math.sin(o.u * TAU + o.j) * s * 24
-                    : o.kind === "fir"
-                      ? 0
-                      : s * 15 * Math.sin(t * 0.7 + o.phase));
-            o.face = Math.cos(a);
-            o.z = Math.sin(a) * R;
-            o.x = o.face * R;
-            o.Y = Y + o.z * 0.133;
-            if (o.kind === "band") {
-              const du = 0.509 / o.n,
-                da = TAU * o.b.turn * du,
-                dr = (187 + 116 * spread) * du,
-                dy = (478 * (1 - 0.29 * s) + 24 * s * TAU * Math.cos(o.u * TAU + o.j)) * du;
-              o.x1 = Math.cos(a - da) * (R - dr);
-              o.y1 = Y - dy + Math.sin(a - da) * (R - dr) * 0.133;
-              o.x2 = Math.cos(a + da) * (R + dr);
-              o.y2 = Y + dy + Math.sin(a + da) * (R + dr) * 0.133;
-              o.lvl = Math.min(95, Math.max(0, Math.round(48 + Math.sin(a) * 47)));
-            }
-          }
-          arr.sort((a, b) => a.z - b.z || a.id - b.id);
-          for (const o of arr) {
-            const { x, Y, size } = o;
-            if (o.kind === "band") {
-              const { x1, x2, y1, y2 } = o,
-                edge = size * Math.min(1, Math.min(o.u, 1 - o.u) * 55 + 0.05);
-              shape(
-                g,
-                [
-                  [x1, y1 - edge],
-                  [x2, y2 - edge],
-                  [x2, y2 + edge],
-                  [x1, y1 + edge],
-                ],
-                o.b.lut[o.lvl],
-              );
-              if (!o.j && o.lvl > 52) {
-                g.strokeStyle = "#f8dd9e";
-                g.lineWidth = 0.68;
-                g.beginPath();
-                g.moveTo(x1, y1 - edge);
-                g.lineTo(x2, y2 - edge);
-                g.stroke();
-              }
-            } else if (o.kind === "fir") {
-              const sw = size * (0.64 + 0.36 * Math.abs(o.face));
-              g.save();
-              g.translate(x, Y);
-              g.scale(o.face < 0 ? -1 : 1, 1);
-              g.drawImage(o.img, -sw * 0.3, -size * 0.26, sw, size * 0.67);
-              g.restore();
-            } else if (o.kind === "light") {
-              const sz = size * (0.88 + 0.12 * Math.sin(t * 1.4 + o.phase));
-              g.drawImage(light, x - sz / 2, Y - sz / 2, sz, sz);
-              if (size > 12.6) {
-                g.strokeStyle = "#ffedbbbc";
-                g.lineWidth = 0.65;
-                g.beginPath();
-                g.moveTo(x - 2.5, Y);
-                g.lineTo(x + 2.5, Y);
-                g.moveTo(x, Y - 3.6);
-                g.lineTo(x, Y + 3.6);
-                g.stroke();
-              }
-            } else
-              g.drawImage(
-                o.img,
-                x - size / 2,
-                Y - size * 0.53,
-                size,
-                size * (o.kind === "ball" ? 1.13 : 1),
-              );
-          }
-          const sz = 91 + Math.sin(t * 0.8) * 2;
-          g.drawImage(star, -sz / 2, 22 + 69 * s - sz / 2, sz, sz);
-          g.restore();
-        }
-        return { draw };
-      }
       function createMemoryCards() {
         const items = [],
           names = ["林间灯火", "极光来信", "雪国列车", "冬夜灯塔", "暮色山湖", "平安夜钟声"];
@@ -2932,9 +3046,10 @@ function createGestureControl({ video, onStatus, onPose, onTurn, onFrame }) {
             const phi = i * Math.PI * 2 / shown.length + rot * .87 + t * .043 - .25;
             const z = Math.cos(a), near = Math.cos(phi), sin = Math.sin(phi);
             const depth = z * (1-s) + near*s;
-            const x = L.cx + (1-s)*Math.sin(a)*H*(.069+row*.24) +
+            const x = L.cx + (1-s)*Math.sin(a)*H*(.069+row*.24-.016*green) +
               s*(.994*sin*reach+.105*near*tilt);
-            const y = (1-s)*(L.top + H*(.235+row*.65-z*.018)) +
+            // The lower green boughs end above the bows and the snow under the tree.
+            const y = (1-s)*(L.top + H*(.235+row*.65-z*.018-.083*row*row*green)) +
               s*(ringY + .994*near*tilt - .105*sin*reach + Math.sin(t*.62+i*2.4)*H*.011);
             const full = Math.min(H*(.093 + z*.013 + s*.086),w*(.11+s*.068)) *
               (1+s*(near*.24-.04)) * (1+s*(density-1));
