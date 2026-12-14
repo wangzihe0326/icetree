@@ -1,0 +1,3083 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#080d20" />
+    <title>icetree</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --gold: #dec49a;
+        --ivory: #fbf0d9;
+        --line: rgba(215, 201, 161, 0.24);
+        --soft: #c4cbbd;
+        --serif: Georgia, "Times New Roman", "Songti SC", "STSong", "SimSun", serif;
+        --sans: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        background: #091c1a;
+        color: var(--ivory);
+        font: 14px var(--sans);
+        overflow: hidden;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 2px solid #fce3a8;
+        outline-offset: 4px;
+      }
+      button {
+        background: transparent;
+        border: 0;
+      }
+      button:disabled {
+        cursor: wait;
+      }
+      button,
+      dialog {
+        touch-action: manipulation;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      svg {
+        width: 19px;
+        height: 19px;
+        stroke: currentColor;
+        stroke-width: 1.55;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex-shrink: 0;
+      }
+      #app {
+        position: relative;
+        height: 100%;
+        height: 100dvh;
+        min-height: 240px;
+        isolation: isolate;
+        overflow: hidden;
+      }
+      #scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        cursor: grab;
+        touch-action: none;
+      }
+      #scene:active {
+        cursor: grabbing;
+      }
+      header,
+      footer,
+      .hero,
+      .dock,
+      .camera,
+      .toast {
+        position: absolute;
+        z-index: 1;
+      }
+      header {
+        left: clamp(18px, 4.2vw, 74px);
+        right: clamp(18px, 4.2vw, 74px);
+        top: max(24px, env(safe-area-inset-top));
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        pointer-events: none;
+      }
+      header > * {
+        pointer-events: auto;
+      }
+      .brand {
+        display: flex;
+        gap: 11px;
+        align-items: center;
+        color: #e9ddbf;
+      }
+      .brand-mark {
+        width: 36px;
+        height: 36px;
+        stroke-width: 1.25;
+        color: #e2c797;
+      }
+      .brand-name {
+        font-family: var(--serif);
+        font-size: 14px;
+        letter-spacing: 0.14em;
+        font-weight: 500;
+      }
+      .brand-en {
+        font:
+          9px/1.8 Georgia,
+          serif;
+        color: #bbad90;
+        letter-spacing: 0.2em;
+      }
+      .tools,
+      .dock,
+      .small-btn,
+      .tool,
+      .memory-foot,
+      .pager {
+        display: flex;
+        align-items: center;
+      }
+      .tools {
+        gap: 7px;
+      }
+      .tool,
+      .small-btn,
+      .close,
+      .nav,
+      .pager button {
+        border: 1px solid var(--line);
+        background: rgba(10, 34, 31, 0.7);
+        transition:
+          background 0.2s,
+          border-color 0.2s,
+          transform 0.2s;
+      }
+      .tool:hover,
+      .small-btn:hover,
+      .close:hover,
+      .nav:hover,
+      .pager button:hover {
+        background: #28443a;
+        border-color: #bda576;
+      }
+      .tool,
+      .small-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border-radius: 99px;
+      }
+      .tool {
+        height: 39px;
+        padding: 0 14px;
+        font-size: 12px;
+        color: #dfdfcd;
+      }
+      .tool.icon {
+        width: 39px;
+        padding: 0;
+      }
+      .tool[aria-pressed="true"] {
+        color: #ffe0a3;
+        border-color: #b69965;
+      }
+      .hero {
+        left: clamp(26px, 8vw, 160px);
+        top: 47%;
+        transform: translateY(-50%);
+        width: 32%;
+        pointer-events: none;
+        text-shadow: 0 3px 24px #0a211d;
+      }
+      .scene-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--gold);
+        font-size: 13px;
+        letter-spacing: 0.29em;
+        margin-bottom: 18px;
+      }
+      .scene-title:before {
+        content: "";
+        width: 26px;
+        height: 1px;
+        background: #b69763;
+      }
+      h1 {
+        font-family: var(--serif);
+        font-weight: 400;
+        font-size: clamp(64px, min(7.8vw, 13vh), 150px);
+        letter-spacing: -0.068em;
+        line-height: 0.87;
+        margin: 0;
+        color: #f3e9ce;
+      }
+      h1 i {
+        display: block;
+        font-weight: 400;
+        color: #dfc497;
+        line-height: 0.96;
+      }
+      .hero p {
+        color: var(--soft);
+        font-size: 12px;
+        line-height: 1.9;
+        letter-spacing: 0.055em;
+        margin: 24px 0 0;
+      }
+      .dock {
+        bottom: max(51px, calc(env(safe-area-inset-bottom) + 39px));
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 6px;
+        border: 1px solid rgba(216, 194, 145, 0.33);
+        border-radius: 99px;
+        gap: 3px;
+        background: rgba(9, 30, 27, 0.9);
+        box-shadow:
+          0 9px 30px #04151277,
+          inset 0 1px 0 #f8dfa110;
+        backdrop-filter: blur(12px);
+        white-space: nowrap;
+      }
+      .nav {
+        border: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        border-radius: 99px;
+        height: 41px;
+        padding: 0 18px;
+        color: #e5dfcc;
+        font-size: 13px;
+        letter-spacing: 0.035em;
+        background: transparent;
+      }
+      .nav.accent {
+        background: #ead6ad;
+        color: #24382b;
+      }
+      .nav.accent:hover {
+        background: #ffebc6;
+      }
+      .nav svg {
+        width: 17px;
+        height: 17px;
+      }
+      footer {
+        bottom: max(18px, env(safe-area-inset-bottom));
+        left: clamp(18px, 4.2vw, 74px);
+        right: clamp(18px, 4.2vw, 74px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+        color: #aab7a7;
+        font: 11px var(--sans);
+        letter-spacing: 0.08em;
+      }
+      footer .edit {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        pointer-events: auto;
+        font-size: 12px;
+        line-height: 1.3;
+        padding: 5px 0;
+        color: #c5ccb9;
+      }
+      footer .edit:hover {
+        color: #fae0b3;
+      }
+      footer svg {
+        width: 15px;
+        height: 15px;
+      }
+      .count {
+        font-variant-numeric: tabular-nums;
+      }
+      .camera {
+        right: clamp(18px, 4.2vw, 74px);
+        top: max(82px, calc(env(safe-area-inset-top) + 60px));
+        width: 196px;
+        background: #102723f0;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 8px;
+        box-shadow: 0 9px 24px #00171373;
+      }
+      .camera video {
+        display: block;
+        width: 100%;
+        height: 98px;
+        object-fit: cover;
+        transform: scaleX(-1);
+        border-radius: 7px;
+        background: #081917;
+      }
+      .camera p {
+        font-size: 11px;
+        line-height: 1.75;
+        color: #decead;
+        margin: 5px 3px 0;
+      }
+      .toast {
+        bottom: 121px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #193029f2;
+        color: #ffebcc;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 9px 14px;
+        max-width: min(84vw, 470px);
+        width: max-content;
+        line-height: 1.6;
+        font-size: 12px;
+        text-align: center;
+        pointer-events: none;
+      }
+      .toast:empty {
+        display: none;
+      }
+      dialog {
+        padding: 0;
+        margin: auto;
+        border: 0;
+        background: transparent;
+        overflow: visible;
+        max-width: calc(100vw - 32px);
+        max-height: calc(100dvh - 40px);
+        color: var(--ivory);
+      }
+      dialog::backdrop {
+        background: rgba(1, 13, 12, 0.83);
+        backdrop-filter: blur(7px);
+      }
+      dialog[open] {
+        animation: reveal 0.27s ease-out;
+      }
+      @keyframes reveal {
+        from {
+          opacity: 0;
+          transform: translateY(9px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .close {
+        position: absolute;
+        z-index: 2;
+        right: 10px;
+        top: 10px;
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        color: #fff1d4;
+      }
+      .close svg {
+        width: 16px;
+      }
+      .print {
+        background: #f2e6ce;
+        padding: clamp(8px, 1.4vw, 16px);
+        border: 1px solid #dbc394;
+        box-shadow: 0 18px 75px #0007;
+        color: #263b30;
+        max-height: calc(100dvh - 92px);
+        overflow: auto;
+      }
+      .print canvas {
+        background: #102923;
+        display: block;
+        width: 100%;
+        height: auto;
+        object-fit: contain;
+        max-height: 55dvh;
+        max-width: 100%;
+        aspect-ratio: 3/2;
+      }
+      #memory {
+        width: min(590px, 88vw);
+      }
+      .memory-foot {
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 3px 0;
+      }
+      .memory-foot h2 {
+        font: 400 clamp(17px, 2.4vw, 25px) var(--serif);
+        letter-spacing: 0.08em;
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .sequence {
+        color: #696c58;
+        font:
+          11px Georgia,
+          serif;
+        letter-spacing: 0.14em;
+        white-space: nowrap;
+      }
+      .pager {
+        justify-content: center;
+        gap: 14px;
+        margin-top: 14px;
+      }
+      .pager button {
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        width: 36px;
+        height: 36px;
+      }
+      .pager button svg {
+        width: 15px;
+      }
+      #wish {
+        width: min(650px, 89vw);
+      }
+      .letter {
+        position: relative;
+        text-align: center;
+        background: radial-gradient(ellipse at 50% 0, #315041 0, #15372f 58%, #112c26 100%);
+        border: 1px solid #b4996a;
+        box-shadow: 0 24px 80px #0007;
+        padding: clamp(38px, 7vh, 78px) clamp(18px, 5vw, 56px);
+        overflow: auto;
+        max-height: calc(100dvh - 40px);
+      }
+      .letter:before {
+        content: "";
+        position: absolute;
+        inset: 9px;
+        border: 1px solid #b39b663f;
+        pointer-events: none;
+      }
+      .letter .star {
+        width: 47px;
+        height: 47px;
+        color: #e9c78a;
+        stroke-width: 1;
+      }
+      .letter h2 {
+        font: italic 400 clamp(32px, 6vw, 64px) / 1.05 var(--serif);
+        letter-spacing: -0.05em;
+        color: #f3d9a6;
+        margin: 14px 0 22px;
+      }
+      .letter p {
+        font: clamp(14px, 2vw, 18px) / 2 var(--serif);
+        letter-spacing: 0.1em;
+        margin: 0;
+        color: #eee4c9;
+      }
+      .letter .sign {
+        font-size: 12px;
+        letter-spacing: 0.2em;
+        color: #d7c59d;
+        margin: 20px 0 0;
+      }
+      @media (min-aspect-ratio: 2/1) {
+        .hero {
+          top: 45%;
+        }
+        .hero p {
+          margin-top: 15px;
+        }
+        .dock {
+          bottom: 24px;
+        }
+        .camera {
+          width: 154px;
+        }
+        .camera video {
+          height: 65px;
+        }
+      }
+      @media (max-width: 700px) and (min-height: 501px), (max-aspect-ratio: 4/5) {
+        header {
+          top: max(16px, env(safe-area-inset-top));
+        }
+        .tools {
+          gap: 5px;
+        }
+        .brand {
+          gap: 7px;
+        }
+        .brand-mark {
+          width: 29px;
+          height: 29px;
+        }
+        .brand-name {
+          font-size: 12px;
+        }
+        .brand-en {
+          font-size: 8px;
+        }
+        .tool {
+          height: 34px;
+          padding: 0 10px;
+          font-size: 11px;
+        }
+        .tool.icon {
+          width: 34px;
+        }
+        .tool svg {
+          width: 16px;
+        }
+        .hero {
+          left: 0;
+          top: max(78px, calc(env(safe-area-inset-top) + 64px));
+          transform: none;
+          text-align: center;
+          width: 100%;
+        }
+        .scene-title {
+          justify-content: center;
+          font-size: 11px;
+          margin: 0 0 6px;
+          gap: 8px;
+        }
+        .scene-title:before,
+        .scene-title:after {
+          content: "";
+          width: 19px;
+          height: 1px;
+          background: #b697637a;
+        }
+        h1 {
+          font-size: clamp(40px, min(12vw, 7.9vh), 72px);
+          line-height: 1.02;
+        }
+        h1 i {
+          display: inline;
+          line-height: 1.02;
+        }
+        .hero p {
+          font-size: 11px;
+          margin: 8px 0 0;
+        }
+        .dock {
+          bottom: max(50px, calc(env(safe-area-inset-bottom) + 37px));
+          gap: 0;
+          padding: 4px;
+        }
+        .nav {
+          height: 39px;
+          padding: 0 clamp(9px, 3.3vw, 16px);
+          gap: 6px;
+          font-size: 12px;
+        }
+        .camera {
+          top: 61px;
+          width: 146px;
+        }
+        .camera video {
+          height: 70px;
+        }
+        .camera p {
+          font-size: 10px;
+        }
+        .toast {
+          bottom: 111px;
+        }
+        footer {
+          bottom: max(15px, env(safe-area-inset-bottom));
+        }
+      }
+      @media (max-height: 500px) {
+        header {
+          top: 10px;
+        }
+        .brand-mark {
+          width: 25px;
+          height: 25px;
+        }
+        .brand-en {
+          display: none;
+        }
+        .tool {
+          height: 31px;
+        }
+        .tool.icon {
+          width: 31px;
+        }
+        .hero {
+          left: 6%;
+          top: 46%;
+          width: 34%;
+        }
+        h1 {
+          font-size: clamp(36px, 10.7vh, 62px);
+        }
+        .scene-title {
+          font-size: 11px;
+          margin-bottom: 10px;
+        }
+        .hero p {
+          font-size: 10px;
+          margin-top: 11px;
+        }
+        .dock {
+          bottom: 10px;
+          padding: 3px;
+        }
+        .nav {
+          height: 33px;
+          font-size: 11px;
+          padding: 0 12px;
+        }
+        footer {
+          bottom: 8px;
+        }
+        .camera {
+          top: 47px;
+          width: 133px;
+        }
+        .camera video {
+          height: 56px;
+        }
+        .toast {
+          bottom: 58px;
+        }
+      }
+      @media (max-width: 380px) {
+        .brand-en {
+          display: none;
+        }
+        .tool {
+          padding: 0 8px;
+        }
+        .nav {
+          padding: 0 9px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *:before,
+        *:after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+    <meta property="og:title" content="icetree" />
+    <meta property="og:description" content="一个互动式圣诞树网页，支持通过手势旋转、查看照片和祝福，营造温馨的冬日节日氛围。" />
+    <meta property="og:site_name" content="icetree" />
+    <meta property="og:url" content="https://wangzihe0326.github.io/icetree/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://wangzihe0326.github.io/icetree/preview.jpg" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="720" />
+    <meta name="twitter:image" content="https://wangzihe0326.github.io/icetree/preview.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+body {
+  background: #080d20;
+  --accent: #e4c79a;
+  --ink: #1c302b;
+  --tint: #f3e9ce;
+  --panel: rgba(9, 30, 27, .88);
+}
+body[data-color="blue"] {
+  --accent: #a7d9ff;
+  --tint: #e9f6ff;
+  --panel: rgba(9, 22, 46, .77);
+  --ink: #0a2643;
+}
+body[data-color="pink"] {
+  --accent: #ffbcdb;
+  --tint: #fff0f6;
+  --panel: rgba(34, 18, 43, .74);
+  --ink: #421732;
+}
+.hero {
+  text-shadow: 0 2px 18px #050b1f;
+}
+.brand, h1, .tool, .nav, footer .edit {color: var(--tint)}
+.brand-mark, .scene-title, .brand-en, h1 i, footer .edit:hover {color: var(--accent)}
+.scene-title::before, .scene-title::after {background: var(--accent); opacity: .74}
+.hero p, footer {color: #d2ddef}
+.tool, .dock, .camera, .toast {
+  background: var(--panel);
+  color: var(--tint);
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.tool[aria-pressed="true"], .tool:hover, .nav:hover {
+  color: var(--tint);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, var(--panel));
+}
+.dock {box-shadow: 0 8px 28px #03071455, inset 0 1px 0 #f6ffff16}
+.nav.accent {background: var(--accent);color: var(--ink)}
+.nav.accent:hover {background: var(--tint)}
+.colors {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 17px 0 0 -8px;
+  pointer-events: auto;
+}
+.colors button {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  position: relative;
+  padding: 0;
+  touch-action: manipulation;
+}
+.colors button[data-theme="blue"] {--orb: #70bdff; --shadow: #27529d}
+.colors button[data-theme="pink"] {--orb: #ff9dc9; --shadow: #993a72}
+.colors button[data-theme="green"] {--orb: #62cb99; --shadow: #095b48}
+.colors button::before, .colors button::after {
+  content: "";
+  display: block;
+  border-radius: 50%;
+  grid-area: 1 / 1;
+  transition: transform .25s, opacity .25s;
+}
+.colors button::before {
+  width: 20px;
+  height: 20px;
+  box-shadow: inset 0 0 0 1px #ffffff44, 0 2px 7px #0005;
+  background: radial-gradient(circle at 34% 26%, #fff 1%, var(--orb) 37%, var(--shadow) 92%);
+}
+.colors button::after {
+  width: 30px;
+  height: 30px;
+  opacity: 0;
+  transform: scale(.76);
+  border: 1px solid var(--orb);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--orb) 25%, transparent);
+}
+.colors button[aria-pressed="true"]::after {opacity: 1; transform: scale(1)}
+.colors button:hover::before {transform: scale(1.12)}
+button:focus-visible, [tabindex]:focus-visible {outline-color: var(--accent)}
+@media (max-width: 700px) and (min-height: 501px), (max-aspect-ratio: 4/5) {
+  .colors {margin: 6px 0 0; gap: 0}
+  .colors button {height: 36px}
+  .colors button::before {width: 17px; height: 17px}
+  .colors button::after {width: 26px; height: 26px}
+  .hero {top: max(65px, calc(env(safe-area-inset-top) + 61px))}
+}
+@media (max-height: 500px) and (min-aspect-ratio: 4/5) {
+  .colors {margin-top: 3px}
+  .hero p {margin-top: 6px}
+  .hero {top: 48%}
+  .colors button {height: 33px}
+  .colors button::before {width: 16px; height: 16px}
+  .colors button::after {width: 24px; height: 24px}
+}
+
+</style>
+  </head>
+  <body data-color="blue">
+    <svg aria-hidden="true" style="position: absolute; width: 0; height: 0; overflow: hidden">
+      <defs>
+        <symbol id="rosette" viewBox="0 0 40 40">
+          <path
+            d="M20 1 22.4 14.1 32 8 25.8 17.6 39 20 25.8 22.4 32 32 22.4 25.9 20 39 17.6 25.9 8 32 14.2 22.4 1 20 14.2 17.6 8 8 17.6 14.1Z"
+          />
+          <circle cx="20" cy="20" r="3.5" />
+        </symbol>
+        <symbol id="replayIcon" viewBox="0 0 24 24">
+          <path d="M4 10a8.3 8.3 0 1 1 1.5 7M4 4.5V10h5.5"/>
+          <path d="m11 9 4.5 3-4.5 3z" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="cam" viewBox="0 0 24 24">
+          <rect x="2" y="6" width="14" height="12" rx="3" />
+          <path d="m16 10 5-3v10l-5-3z" />
+        </symbol>
+        <symbol id="expand" viewBox="0 0 24 24">
+          <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" />
+        </symbol>
+        <symbol id="spark" viewBox="0 0 24 24">
+          <path
+            d="m10 3 1.8 5.6L17 11l-5.2 2L10 19l-2-6-5-2 5-2.4zM19 2v5m-2.5-2.5h5M20 16v5m-2.5-2.5h5"
+          />
+        </symbol>
+        <symbol id="treeicon" viewBox="0 0 24 24">
+          <path d="m12 2 6 8h-3l5 7H4l5-7H6zM12 18v4" />
+        </symbol>
+        <symbol id="photos" viewBox="0 0 24 24">
+          <rect x="6" y="4" width="15" height="14" rx="2" />
+          <path d="m7 15 4-4 3 3 2-2 4 4M3 8v12a1 1 0 0 0 1 1h12" />
+          <circle cx="16" cy="8" r="1" />
+        </symbol>
+        <symbol id="mail" viewBox="0 0 24 24">
+          <rect x="2.5" y="5" width="19" height="14" rx="2" />
+          <path d="m3 6 9 7 9-7" />
+        </symbol>
+        <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+        <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+        <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></symbol>
+        <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+      </defs>
+    </svg>
+    <main id="app">
+      <canvas
+        id="scene"
+        aria-label="互动圣诞树。可左右拖动旋转，也可以使用下方按钮展开、翻看照片和祝福。"
+        tabindex="0"
+      ></canvas>
+      <header>
+        <div class="brand">
+          <svg class="brand-mark" aria-hidden="true"><use href="#rosette" /></svg>
+          <div>
+            <div class="brand-name">icetree</div>
+            <div class="brand-en" lang="en">WINTER WISHES</div>
+          </div>
+        </div>
+        <div class="tools">
+          <button id="replay" class="tool icon" aria-label="重播圣诞树诞生动画" title="重播圣诞树诞生动画">
+            <svg><use href="#replayIcon" /></svg></button
+          ><button id="full" class="tool icon" aria-label="全屏" title="全屏">
+            <svg><use href="#expand" /></svg></button
+          ><button id="gesture" class="tool" aria-pressed="false">
+            <svg><use href="#cam" /></svg><span>开启手势</span>
+          </button>
+        </div>
+      </header>
+      <div class="hero">
+        <div class="scene-title">圣诞记忆树</div>
+        <h1 lang="en">Winter <i>Wishes</i></h1>
+        <p>拖动旋转圣诞树，轻点相框翻看回忆。</p>
+        <div class="colors" role="group" aria-label="圣诞树颜色">
+          <button type="button" data-theme="blue" aria-label="冰晶蓝" title="冰晶蓝" aria-pressed="true"></button>
+          <button type="button" data-theme="pink" aria-label="樱花粉" title="樱花粉" aria-pressed="false"></button>
+          <button type="button" data-theme="green" aria-label="松针绿" title="松针绿" aria-pressed="false"></button>
+        </div>
+      </div>
+      <div class="dock" role="group" aria-label="圣诞树互动">
+        <button id="scatter" class="nav accent" aria-pressed="false">
+          <svg><use href="#spark" /></svg><span>展开星河</span></button
+        ><button id="album" class="nav">
+          <svg><use href="#photos" /></svg>翻看回忆</button
+        ><button id="greet" class="nav">
+          <svg><use href="#mail" /></svg>拆开祝福
+        </button>
+      </div>
+      <footer>
+        <span class="count" id="count"></span
+        ><button class="edit" id="upload">
+          <svg><use href="#plus" /></svg>添加自己的照片
+        </button>
+      </footer>
+      <input id="files" type="file" accept="image/*" multiple hidden />
+      <aside class="camera" id="camera" hidden>
+        <video id="webcam" autoplay muted playsinline></video>
+        <p>张掌展开 · 握拳聚拢<br />捏合看照片 · 比 V 看祝福<br />张掌左右移动可旋转</p>
+      </aside>
+      <div class="toast" role="status" id="status"></div>
+      <dialog id="memory" aria-labelledby="caption">
+        <button class="close" aria-label="关闭回忆">
+          <svg><use href="#x" /></svg>
+        </button>
+        <div class="print">
+          <canvas id="preview" width="900" height="600"></canvas>
+          <div class="memory-foot">
+            <h2 id="caption"></h2>
+            <span id="sequence" class="sequence"></span>
+          </div>
+        </div>
+        <div class="pager">
+          <button id="prev" aria-label="上一张">
+            <svg><use href="#left" /></svg></button
+          ><button id="next" aria-label="下一张">
+            <svg><use href="#right" /></svg>
+          </button>
+        </div>
+      </dialog>
+      <dialog id="wish" aria-labelledby="wish-title">
+        <button class="close" aria-label="收起祝福">
+          <svg><use href="#x" /></svg>
+        </button>
+        <article class="letter">
+          <svg class="star"><use href="#rosette" /></svg>
+          <h2 id="wish-title" lang="en">Merry Christmas</h2>
+          <p>
+            愿这个冬天，<br />有灯为你亮起，有人与你看雪。<br />愿所有值得珍藏的瞬间，都闪闪发光。
+          </p>
+          <div class="sign">icetree · 圣诞来信</div>
+        </article>
+      </dialog>
+    </main>
+    <script>
+// The landscape, reflection and fine rays are baked once per viewport. Only the
+// two curtains of light and the sparse, nearby snow move from frame to frame.
+function createNightSky() {
+  const sky = document.createElement("canvas");
+  const curtains = [document.createElement("canvas"), document.createElement("canvas")];
+  let seed = 921237;
+  const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const dust = Array.from({ length: 115 }, () => ({
+    x: rnd(), y: rnd(), z: rnd(), phase: rnd() * 6.28,
+  }));
+  const tokens = Array.from({ length: 24 }, (_, i) => ({
+    kind: i % 4, a: i * 2.39996, u: rnd(), v: rnd(),
+  }));
+  const noise = Float32Array.from({length: 1024}, () => rnd() * 2 - 1);
+  function wave(x) {
+    const a = Math.floor(x), t = x - a;
+    return noise[a & 1023] + (noise[(a + 1) & 1023] - noise[a & 1023]) * t * t * (3 - 2 * t);
+  }
+  function bell(x) {
+    return Math.exp(-x * x);
+  }
+  function glow(g, x, y, rx, ry, color) {
+    g.save();
+    g.translate(x, y);
+    g.scale(rx, ry);
+    const paint = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    paint.addColorStop(0, color);
+    paint.addColorStop(1, color.slice(0, 7) + "00");
+    g.fillStyle = paint;
+    g.fillRect(-1, -1, 2, 2);
+    g.restore();
+  }
+
+  // Each ray has a bright lower rim, a much longer diffuse tail overhead,
+  // and an occasional narrow shaft. The second curtain passes behind the first.
+  function paintCurtain(canvas, back, w, h) {
+    const width = canvas.width = Math.min(1820, Math.ceil(w * 1.6));
+    const height = canvas.height = Math.min(580, Math.ceil(h * 0.62));
+    const g = canvas.getContext("2d"), img = g.createImageData(width, height);
+    const px = img.data, portrait = w / h < 0.86;
+    for (let col = 0; col < width; col++) {
+      const x = col / width * 1.16 - 0.08;
+      const left = x < 0.5;
+      const u = left ? x : 1 - x;
+      const v = u + (left ? 0.024 : 0) + (back ? 0.048 : 0);
+      const phase = x * 20 + (back ? 72 : 0);
+      const bend = 0.041 * wave(phase * 0.41) + 0.016 * wave(phase)
+        + 0.006 * wave(phase * 2.6) + 0.0026 * wave(phase * 6);
+      const edge = (left ? 0.141 + 0.04 * Math.sin(v * 17 - 2) : 0.17 + 0.115 * bell((v - 0.14) * 9))
+        + bend * (portrait ? 0.67 : 1) - (back ? 0.093 : 0) + (portrait ? 0.038 : 0);
+      const fade = bell((u - (left ? 0.092 : 0.148)) / ((left ? 0.225 : 0.153) + (portrait ? 0.049 : 0)))
+        * Math.min(1, (0.5 - u) * 6);
+      const green = left ? bell((x - 0.056) * 6.4) : bell((u - 0.178) * 8.8);
+      const a = left ? (back ? 0.49 : 0.66) : (back ? 0.88 : 0.89);
+      const interlace = 0.85 + 0.17 * wave(phase * 1.3) + 0.06 * wave(phase * 5.5);
+      const filament = 0.125 * wave(phase * 8) + 0.10 * wave(phase * 17)
+        + 0.06 * wave(phase * 42) + 0.4 * Math.max(0, wave(phase * 4.2) - 0.58);
+      const length = (0.106 + 0.041 * wave(phase * 0.62)) * (back ? 1.25 : 1);
+      const base = (left ? 0.014 : 0.019) * (1.23 + 0.42 * wave(phase * 1.71));
+      const magenta = back ? bell((u - 0.13) * 7.4) : 0;
+      const r = (left ? 47 : 28) - 11 * green + 113 * magenta;
+      const b = 105 - 14 * green + 22 * magenta;
+      const c = (left ? 48 : 64) + 91 * green - 119 * magenta;
+      for (let row = 0; row < height; row++) {
+        const dy = edge - (0.58 * row / height - 0.06);
+        if (dy < -0.115) break;
+        const tail = bell(dy / (dy > 0 ? length : base * 1.35));
+        const rim = bell(dy / (dy > 0 ? base : base * 0.54));
+        const veil = bell(dy / (dy > 0 ? 0.19 : 0.06));
+        const intensity = fade * a * (interlace * (0.16 * veil + 0.39 * rim + 0.53 * tail)
+          + filament * Math.min(1, Math.max(0, dy * 19 + 0.36)) * bell(dy / 0.16));
+        const p = (row * width + col) * 4;
+        px[p] = intensity * (r + 29 * Math.max(dy, 0) * 5);
+        px[p + 1] = intensity * c;
+        px[p + 2] = intensity * (b + 18 * rim);
+        px[p + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+  }
+  function northernLights(g, w, h, t) {
+    g.save();
+    g.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 2; i++) {
+      const p = (i ? -0.15 : 0.19) * t + i * 2;
+      const dx = 0.026 * Math.sin(p);
+      const dy = 0.014 * Math.sin(p * 1.39);
+      g.save();
+      g.translate(w * (0.5 + dx), h * (0.19 + dy));
+      const slant = (-0.14 + 0.065 * Math.sin(p * 1.72)) * Math.min(1, 0.68 * w / h);
+      g.transform(1, 0.022 * Math.cos(p) * h / w, slant, 1 + 0.085 * Math.cos(p * 1.32), 0, 0);
+      g.globalAlpha = 0.91 + 0.085 * Math.sin(p * 1.67);
+      g.drawImage(curtains[i], -w * 0.58, -h * 0.25, w * 1.16, h * 0.58);
+      g.restore();
+    }
+    g.restore();
+  }
+
+  function mountains(g, w, h, shore, depth) {
+    const xScale = Math.max(w, h * 0.89);
+    const height = Math.min(h * 0.083, w * 0.125);
+    const horizon = shore - (2 - depth) * height * 0.071;
+    const path = new Path2D();
+    const snow = new Path2D();
+    path.moveTo(0, shore);
+    for (let i = 0; i <= w; i++) {
+      const x = i / w;
+      const q = i / xScale + depth * 4;
+      const fall = 0.22 + 0.78 * Math.pow(Math.abs(2 * x - 1), 0.83);
+      const ridge = 0.23 + 0.58 * Math.abs(wave(q * 7.5))
+        + 0.115 * wave(q * 21) + 0.095 * wave(q * 43);
+      const split = 0.18 * Math.abs(wave(q * 24 + 3)) + 0.08 * Math.abs(wave(q * 88 + 5))
+        + 0.049 * Math.abs(wave(q * 196 + 5)) + 0.022 * wave(q * 440);
+      const slope = x < 0.5 ? (x - 0.087) : (0.911 - x);
+      const summit = depth === 1 ? Math.max(0, 0.68 - Math.abs(slope) * 10.5,
+        0.42 - Math.abs(slope - 0.065) * 14) : 0;
+      const peak = Math.max(0.035, (ridge - split) * (1.05 - depth * 0.22) + summit);
+      const y = horizon - fall * height * peak;
+      path.lineTo(i, y);
+      const lit = wave(q * 45) * 0.16 + wave(q * 103) * 0.06 + wave(q * 223) * 0.05
+        + (slope > 0 ? 0.24 : -0.21) * summit;
+      if (peak > 0.23 && lit > -0.035) {
+        snow.moveTo(i, y);
+        snow.lineTo(i + (x < 0.5 ? 1 : -1) * height * lit * 0.83, y + height * (lit + 0.04) * peak * 1.55);
+      }
+    }
+    path.lineTo(w, shore);
+    path.closePath();
+    g.fillStyle = ["#203049", "#14263d", "#0d192e"][depth];
+    g.fill(path);
+    g.save();
+    g.clip(path);
+    g.strokeStyle = ["#859dc94c", "#7da4d25e", "#5e86ac50"][depth];
+    g.lineWidth = 1.1;
+    g.stroke(snow);
+    g.restore();
+  }
+  function bake(w, h, L) {
+    if (w < 1 || h < 1) return;
+    sky.width = Math.ceil(w);
+    sky.height = Math.ceil(h);
+    const g = sky.getContext("2d");
+    seed = 27139;
+    const shore = Math.round(h * (w / h < 0.86 ? 0.711 : 0.677));
+    const skyColor = g.createLinearGradient(0, 0, 0, h);
+    for (const [y, color] of [[0, "#070817"], [0.3, "#080b1a"], [0.565, "#121d34"],
+      [0.674, "#213454"], [0.735, "#111d32"], [0.875, "#0b1225"], [1, "#080c1c"]])
+      skyColor.addColorStop(y, color);
+    g.fillStyle = skyColor;
+    g.fillRect(0, 0, w, h);
+    glow(g, L.cx, L.top + 0.47 * L.height, L.height * 0.76, L.height * 0.68, "#1b3d693e");
+    glow(g, w * 0.82, h * 0.19, w * 0.42, h * 0.36, "#19435b35");
+    for (let i = 0; i < Math.min(w * h * 0.014, 35000); i++) {
+      g.fillStyle = rnd() > 0.48 ? "#b2cef309" : "#02061b18";
+      g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 1.5, 1);
+    }
+    for (let i = 0; i < Math.max(120, (w * h) / 3200); i++) {
+      const x = rnd() * w, y = Math.sqrt(rnd()) * shore * 0.94;
+      const radius = 0.25 + Math.pow(rnd(), 3) * 0.89;
+      if (radius > 0.97) glow(g, x, y, 4, 4, "#8cb9ed42");
+      g.fillStyle = "rgba(204,227,254," + (0.18 + rnd() * 0.51) + ")";
+      g.beginPath();
+      g.arc(x, y, radius, 0, 6.29);
+      g.fill();
+    }
+    for (let i = 0; i < 3; i++) mountains(g, w, h, shore, i);
+    glow(g, w * 0.42, shore - h * 0.012, w * 0.71, h * 0.033, "#5e7a993e");
+    curtains.forEach((c, i) => paintCurtain(c, i, w, h));
+
+    // Squash the reflected sky into the lake, then break it up into short,
+    // irregular horizontal ripples. Keep the middle dark below the lights.
+    const reflected = document.createElement("canvas");
+    reflected.width = w;
+    reflected.height = shore;
+    const water = reflected.getContext("2d");
+    water.drawImage(sky, 0, 0);
+    northernLights(water, w, h, 0);
+    for (let y = shore; y < h; y++) {
+      const u = (y - shore) / (h - shore);
+      const jitter = (wave(y * 0.32) * 3 + wave(y * 0.074) * 6 + rnd() * 4) * u;
+      const x = u * (rnd() - 0.5) * w * 0.054;
+      const src = Math.max(0, (1 - u) * (shore - 1) + jitter);
+      g.globalAlpha = 0.11 + 0.29 * u + 0.31 * Math.exp(-90 * u) + rnd() * 0.053;
+      g.drawImage(reflected, 0, src, w, 1.8, x - 0.04 * w, y, 1.08 * w, 1);
+    }
+    g.globalAlpha = 1;
+    for (let i = 0; i < w * 0.77; i++) {
+      const x = rnd() * w, r = Math.pow(rnd(), 1.67);
+      const y = shore + r * (h - shore);
+      g.fillStyle = "rgba(125,182,224," + rnd() * (0.035 + 0.07 * Math.exp(-12 * r)) + ")";
+      g.fillRect(x, y, rnd() * w * (0.01 + r * 0.034), 0.4 + rnd() * 0.76);
+    }
+    glow(g, L.cx, L.top + L.height, L.height * 0.62, 0.18 * L.height, "#050a19aa");
+  }
+
+  function twinkle(g, x, y, size, angle = 0) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(angle);
+    g.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI * i) / 4,
+        r = i % 2 ? size * 0.21 : size * (i % 4 === 0 ? 0.68 : 1);
+      const px = Math.cos(a) * r,
+        py = Math.sin(a) * r;
+      if (i) g.lineTo(px, py);
+      else g.moveTo(px, py);
+    }
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+  function flake(g, size) {
+    g.beginPath();
+    for (let k = 0; k < 6; k++) {
+      g.rotate(Math.PI / 3);
+      g.moveTo(0, 0);
+      g.lineTo(0, -size);
+      g.moveTo(-size * 0.26, -size * 0.68);
+      g.lineTo(0, -size * 0.45);
+      g.lineTo(size * 0.26, -size * 0.68);
+    }
+    g.stroke();
+  }
+  function draw(g, w, h, t, s, angle, L) {
+    g.drawImage(sky, 0, 0, w, h);
+    northernLights(g, w, h, t);
+    const limit = w < 600 ? 65 : dust.length;
+    for (let i = 0; i < limit; i++) {
+      const d = dust[i],
+        y = ((d.y * h + t * (2 + d.z * 6)) % (h + 28)) - 14;
+      const x = d.x * w + Math.sin(t * 0.18 + d.phase + y * 0.005) * 6;
+      const r = 0.3 + 1.07 * d.z;
+      g.fillStyle =
+        "rgba(213,229,255," + (0.18 + 0.3 * (0.5 + 0.5 * Math.sin(d.phase + t * 0.38))) + ")";
+      if (i % 13 === 0) twinkle(g, x, y, r * 3.2, 0.17);
+      else {
+        g.beginPath();
+        g.arc(x, y, r, 0, 6.29);
+        g.fill();
+      }
+    }
+    if (s < 0.006) return;
+    const extent = Math.min(L.height * (w / h > 1 ? 1.03 : 0.88), w * 0.48),
+      originY = L.top + L.height * 0.54;
+    for (const p of tokens) {
+      const a = p.a + angle * 0.36 + t * 0.018,
+        r = 0.6 + p.u * 0.4;
+      const x = L.cx + Math.sin(a) * extent * r * s;
+      const y =
+        originY + (p.v - 0.5) * L.height * (0.61 + 0.38 * s) + Math.cos(a) * L.height * 0.07;
+      const rad = (4 + 7 * p.u) * Math.max(0.63, Math.min(1.15, L.height / 580));
+      g.save();
+      g.translate(x, y);
+      g.rotate(Math.sin(a) * 0.53 + t * 0.07);
+      g.globalAlpha = s * (0.54 + p.u * 0.38);
+      g.fillStyle = p.kind === 0 ? "#edcf93" : "#d4e6f9";
+      g.strokeStyle = "#bed8f0";
+      g.lineWidth = Math.max(0.7, rad * 0.095);
+      if (p.kind === 0) twinkle(g, 0, 0, rad);
+      else if (p.kind === 1) flake(g, rad);
+      else if (p.kind === 2) {
+        g.beginPath();
+        g.moveTo(0, -rad);
+        g.lineTo(rad * 0.52, -rad * 0.22);
+        g.lineTo(rad * 0.33, rad * 0.51);
+        g.lineTo(0, rad);
+        g.lineTo(-rad * 0.4, rad * 0.48);
+        g.lineTo(-rad * 0.46, -rad * 0.25);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = "#a4b9ac";
+        g.beginPath();
+        g.moveTo(0, -rad);
+        g.lineTo(-rad * 0.1, 0);
+        g.lineTo(0, rad);
+        g.stroke();
+      } else {
+        g.beginPath();
+        g.arc(0, 0, rad * 0.35, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.restore();
+    }
+  }
+  return { bake, draw };
+}
+
+</script>
+    <script>
+// The star, luminous thread and the growing branches share a single height curve.
+function createCrystalTree() {
+  const TAU = Math.PI * 2;
+  const { sin, cos, sqrt, min, max, pow } = Math;
+  const climbAt = 0.83, crownAt = 6.43, end = 7.78;
+  const clamp = x => max(0, min(1, x));
+  function fade(x) {
+    x = clamp(x);
+    return x * x * (3 - 2 * x);
+  }
+  let seed = 742198;
+  const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const normal = () => (random() + random() + random() - 1.5) * 2;
+  const colors = {
+    blue: { beam: "#dff6ff", glow: "#82c5ff", light: "#c1e6ff", mid: "#7da9d0", shade: "#3e6e9b" },
+    pink: { beam: "#fff0fa", glow: "#ff79b8", light: "#ffcfe4", mid: "#e491b3", shade: "#a54a79" },
+  };
+  function surface(w, h) {
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    return canvas;
+  }
+  // Sample 3D sprays of fine points. Each tier has its own whorl of tapered,
+  // drooping branches and a veil of loose ice crystals between branch tips.
+  const n = 52400;
+  // Only the fine particle field adapts. The star, spiral and photos keep
+  // their original resolution. Start every visit at the full setting.
+  const levels = [
+    { scale: 1, count: n },
+    { scale: .84, count: 47160 },
+    { scale: .70, count: 39300 },
+    { scale: .58, count: 31440 },
+  ];
+  let level = 0, seconds = 0, frames = 0, smoothWindows = 0;
+  function observeFrame(dt) {
+    if (dt <= 0 || dt > .25) {
+      seconds = frames = smoothWindows = 0;
+      return;
+    }
+    // A single long task or a backgrounded tab should not lower the quality.
+    seconds += min(dt, .05);
+    if (++frames < 18 || seconds < .95) return;
+    const ms = 1000 * seconds / frames;
+    seconds = frames = 0;
+    if (ms > 20.5) {
+      level = min(level + 1, levels.length - 1);
+      smoothWindows = 0;
+    } else if (level && ms < 17.8) {
+      // Recover more slowly than we step down to avoid flicker near a threshold.
+      if (++smoothWindows >= 6) {
+        level--;
+        smoothWindows = 0;
+      }
+    } else smoothWindows = 0;
+  }
+  const X = new Float32Array(n), Z = new Float32Array(n), Y = new Float32Array(n);
+  const power = new Float32Array(n), drift = new Float32Array(n), phase = new Float32Array(n);
+  const sinF = new Float32Array(n), cosF = new Float32Array(n);
+  const seeds = [];
+  for (let row = 0; row < 13; row++) {
+    const count = 8 + row;
+    for (let j = 0; j < count; j++) {
+      const u = (row + 1) / 13;
+      seeds.push({u, a: TAU * j / count + row * 1.78 + random() * .17, length: .83 + .2 * random()});
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    const b = seeds[Math.floor(random() * seeds.length)];
+    const spray = i%5 < 2, twig = !spray && i%5 < 4;
+    const v = pow(random(), .58);
+    const u = spray || twig ? b.u : sqrt(random());
+    const r = (6 + 217 * u) * (spray ? b.length * (.17 + .87*v) : twig ? b.length*v : sqrt(random()));
+    const a = spray ? b.a + .4 * v + normal()*.027 : twig ? b.a + .47*v + normal()*.078 : random()*TAU;
+    const y = spray ? 57 + 455*u + 11*sin(b.a*2.1 + u*32) + (v*v-.51)*(15+17*u) + normal()*2.5
+            : twig ? 57 + 467*u - (1-v*v)*(25+21*u) + normal()*(3+3*v)
+            : 59 + 468*u + normal()*6;
+    X[i] = r*cos(a) + normal()*2.4;
+    Z[i] = r*sin(a) + normal()*2.4;
+    Y[i] = max(59, y);
+    power[i] = (spray ? 67 : twig ? 31 : 14) * (.39 + u * .72)
+             * (random() + 7.4 * pow(random(), 8)) * (.56 + v * .82);
+    phase[i] = random() * TAU;
+    sinF[i] = sin(phase[i]);
+    cosF[i] = cos(phase[i]);
+    drift[i] = 36 + random() * 208;
+  }
+
+  // Accumulate light at subpixel positions. A shared exposure table keeps
+  // individual flecks visible while the dense tips approach pure white.
+  for (const [name, palette] of Object.entries(colors)) {
+    const pixels = new Uint8ClampedArray(1024 * 4);
+    palette.lut = new Uint32Array(pixels.buffer);
+    const rgb = name === "pink" ? [1, .38, .64] : [.54, .76, 1];
+    for (let i = 1; i < 1024; i++) {
+      for (let k = 0; k < 3; k++) {
+        pixels[4*i+k] = 255 * (1 - Math.exp(-i * rgb[k] / 205));
+      }
+      pixels[4*i+3] = 255;
+    }
+    const spark = palette.spark = surface(64, 64);
+    const g = spark.getContext("2d");
+    const halo = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    halo.addColorStop(0, "#ffffff");
+    halo.addColorStop(.08, palette.beam + "ed");
+    halo.addColorStop(.24, palette.glow + "68");
+    halo.addColorStop(.6, palette.glow + "1b");
+    halo.addColorStop(1, palette.glow + "00");
+    g.fillStyle = halo;
+    g.fillRect(0, 0, 64, 64);
+  }
+  const cloud = surface(1,1), coarse = surface(1,1);
+  const cg = cloud.getContext("2d"), soft = coarse.getContext("2d");
+  let energy, picture, data, previousTop = 0;
+  const ct = new Float64Array(5), st = new Float64Array(5);
+  function flecks(g, p, k, rot, s, t, limit, pink) {
+    const {scale, count} = levels[level];
+    k *= scale;
+    const size = Math.ceil(600*k);
+    if (size !== cloud.width) {
+      cloud.width = cloud.height = size;
+      coarse.width = coarse.height = Math.ceil(size / 7);
+      picture = cg.createImageData(size, size);
+      data = new Uint32Array(picture.data.buffer);
+      energy = new Float32Array(size * size);
+      previousTop = size;
+    }
+    const threshold = limit - 32;
+    // During the climb the area above the star is empty. Include a margin for
+    // depth, jitter and scatter, plus any rows left over from the previous frame.
+    const top = max(0, Math.floor((threshold - 42 - 176*s) * k));
+    const dirtyTop = min(previousTop, top);
+    previousTop = top;
+    energy.fill(0, dirtyTop * size);
+    const c = cos(rot), d = sin(rot), edge = size - 2;
+    const gain = (pink ? 2.55 : 1.76) * pow(k, 1.78) * (n / count);
+    const ca = cos(t*.77), sa = sin(t*.77), cb = cos(t*.68), sb = sin(t*.68);
+    for (let i=0; i<5; i++) {
+      ct[i] = cos(t*(1.5+i*.32));
+      st[i] = sin(t*(1.5+i*.32));
+    }
+    for (let i = 0; i < count; i++) {
+      if (Y[i] < threshold) continue;
+      const x = X[i]*c - Z[i]*d, z = X[i]*d + Z[i]*c;
+      const sf = sinF[i], cf = cosF[i], gap = s * drift[i];
+      const born = min(1, (Y[i] - threshold) / 41);
+      const jitter = 1.4 + 17 * (1 - born);
+      const px = (300 + x*(1-s*.34) + gap*sf + jitter*(sf*ca+cf*sa)) * k;
+      const py = (Y[i] + z*.086 + gap*cf*.72 + jitter*(cf*cb-sf*sb)) * k;
+      if (px <= 0 || px >= edge || py <= 0 || py >= edge) continue;
+      const ix = px | 0, iy = py | 0, j = ix + iy*size, dx = px-ix, dy = py-iy;
+      const amp = power[i] * gain * (.79 + .64 * z / (Y[i]*.46)) *
+        (.84 + .48*(ct[i%5]*cf-st[i%5]*sf)) * born * (1-s*.54);
+      energy[j] += amp * (1-dx) * (1-dy);
+      energy[j+1] += amp * dx * (1-dy);
+      energy[j+size] += amp * (1-dx) * dy;
+      energy[j+size+1] += amp * dx * dy;
+    }
+    const lut = p.lut;
+    for (let j=dirtyTop*size; j<data.length; j++) data[j] = lut[min(1023, energy[j] | 0)];
+    cg.putImageData(picture, 0, 0, 0, dirtyTop, size, size - dirtyTop);
+    soft.globalCompositeOperation = "copy";
+    soft.imageSmoothingQuality = "medium";
+    soft.drawImage(cloud,0,0,coarse.width,coarse.height);
+    g.save();
+    g.globalCompositeOperation = "lighter";
+    g.globalAlpha = pink ? .92 : .46;
+    g.drawImage(coarse,-300,0,600,600);
+    g.globalAlpha = 1;
+    g.drawImage(cloud,-300,0,600,600);
+    for (let i=0; i<n; i+=179) {
+      if (Y[i] < limit) continue;
+      const x = (X[i]*c-Z[i]*d)*(1-s*.34)+s*drift[i]*sinF[i];
+      const y = Y[i]+(X[i]*d+Z[i]*c)*.086+s*drift[i]*cosF[i]*.72;
+      const shine = pow(.5+.5*sin(t*(1.4 + i%7*.18)+phase[i]),5);
+      const size = 5+shine*12;
+      g.globalAlpha = .29+.55*shine;
+      g.drawImage(p.spark,x-size/2,y-size/2,size,size);
+      if (shine > .9) {
+        g.fillStyle = p.beam;
+        g.fillRect(x-.4,y-3,.8,6);
+        g.fillRect(x-2.6,y-.4,5.2,.8);
+      }
+    }
+    g.restore();
+  }
+
+  // The leading star follows this exact projected helix, including its
+  // changing depth. The back of the thread recedes behind the branches.
+  function threadPoint(u, angle, s, pink) {
+    const a = 1.57 + angle + TAU * (pink ? 6.75 : 6.15) * u;
+    const r = (1-u) * (268 + 4 * cos(14*u) + s*82) + s*116;
+    const z = sin(a);
+    return {
+      x: cos(a) * r, z,
+      y: 537 - 496 * pow(u,1.09) + z*r*.104 + s*(u*156 - 69 + 19*cos(16*u)),
+    };
+  }
+  function thread(g,p,rot,s,progress,pink,shift) {
+    const length = Math.ceil(670*progress);
+    let prev = threadPoint(0,rot,s,pink);
+    g.save();
+    g.globalCompositeOperation = "lighter";
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    g.beginPath();
+    g.moveTo(prev.x, prev.y+shift);
+    for (let i=1;i<=length;i++) {
+      const u = min(i/670,progress);
+      const q = threadPoint(u,rot,s,pink);
+      g.lineTo(q.x, q.y+shift);
+      if (i%5 && i!==length) continue;
+      const front = q.z*.5+.5;
+      const hot = pow(front,2.7), head = 1-fade((progress-u)*13);
+      const intensity = (.11 + .28*front + .53*hot + .51*head) *
+        (.62 + .38*fade(u*25)) * (1-.42*s);
+      g.strokeStyle = p.glow;
+      g.lineWidth = 6 + hot*2 + head*3;
+      g.globalAlpha = intensity*.057;
+      g.stroke();
+      g.lineWidth = 2.5 + hot*1.35;
+      g.globalAlpha = intensity*.16;
+      g.stroke();
+      g.strokeStyle = p.beam;
+      g.lineWidth = .68 + hot*.75 + head*.45;
+      g.globalAlpha = min(1,intensity);
+      g.stroke();
+      if (i%35===10 && front>.58) {
+        g.globalAlpha = .84;
+        g.drawImage(p.spark, q.x-9,q.y+shift-9,18,18);
+      }
+      prev = q;
+      g.beginPath();
+      g.moveTo(q.x, q.y+shift);
+    }
+    g.restore();
+    return prev;
+  }
+  const rings = Array.from({length: 3},(_,i) => {
+    const ring = surface(1100,110);
+    const g = ring.getContext("2d");
+    for (let j=0;j<2100;j++) {
+      const a = random()*TAU, r = 335+78*i+normal()*(1.3+i*.58);
+      const x = 550+r*cos(a), y=55+.084*r*sin(a)+normal()*1.25;
+      const z = .5+1.5*pow(random(),4);
+      g.fillStyle = "#c6e2ff";
+      g.globalAlpha = (.03 + .75*pow(random(),3)) * (.58+.42*cos(3*a+.8*i));
+      g.fillRect(x,y,z,z);
+    }
+    return ring;
+  });
+  function ripples(g,p,t,intro,s) {
+    g.save();
+    g.translate(0,548);
+    g.globalCompositeOperation = "lighter";
+    const extent = 1 + .12*s;
+    g.scale(extent,extent);
+    g.globalAlpha = .24 + .045*sin(t);
+    g.drawImage(p.spark,-330,-59,660,118);
+    for (let i=0;i<3;i++) {
+      const f = fade((intro - .12 - i*1.28)/1.58);
+      const width = 1100 * (.25+.74*f + .034*sin(t*.9-i));
+      g.globalAlpha = (.9-i*.17)*f;
+      g.drawImage(rings[i],-width/2,-width*.05,width,width*.1);
+    }
+    g.restore();
+  }
+  function star(g,p,x,y,t,intro,pink) {
+    const flash = Math.exp(-(((intro - crownAt - .17)/.26)**2));
+    const high = fade((intro-crownAt+.07)/.55);
+    const size = 26 + 6*(1-fade(intro/1.1)) + 2*cos(t*1.6) + 6*flash;
+    const sides = pink ? 5 : 6;
+    g.save();
+    g.translate(x,y);
+    g.globalCompositeOperation = "lighter";
+    const halo = size*(6.4+2.4*flash);
+    g.globalAlpha = .75+.13*cos(t*1.7);
+    g.drawImage(p.spark,-halo/2,-halo/2,halo,halo);
+    g.rotate(.05*sin(t*1.7));
+    for (let i=0;i<8;i++) {
+      const len = size*(i%2 ? 2.1 : 3.4) * (.53+.61*high+.47*flash);
+      const beam = g.createLinearGradient(0,0,len,0);
+      beam.addColorStop(0,"#ffffff");
+      beam.addColorStop(1,p.light+"00");
+      g.fillStyle=beam;
+      g.globalAlpha=(i%2?.39:.68)+.18*flash;
+      g.beginPath();
+      g.moveTo(0,-1.35);g.lineTo(len,0);g.lineTo(0,1.35);g.fill();
+      g.rotate(TAU/8);
+    }
+    g.globalCompositeOperation = "source-over";
+    g.globalAlpha=.94;
+    g.rotate(-Math.PI/2 + (1-high)*.29*sin(t*2.1));
+    const points = Array.from({length:sides*2},(_,i)=>{
+      const a=i*Math.PI/sides, r=size*(i%2?.39:1);
+      return [r*cos(a),r*sin(a)];
+    });
+    for(let i=0;i<points.length;i++) {
+      g.beginPath();
+      g.moveTo(0,0);
+      g.lineTo(...points[i]);
+      g.lineTo(...points[(i+1)%points.length]);
+      g.closePath();
+      g.fillStyle=[p.beam,p.mid,"#ffffff",p.shade,p.light,p.mid][i%6];
+      g.fill();
+      g.strokeStyle=p.beam;
+      g.lineWidth=.68;
+      g.stroke();
+    }
+    g.globalCompositeOperation="lighter";
+    g.globalAlpha=.86;
+    g.drawImage(p.spark,-size,-size,size*2,size*2);
+    g.restore();
+  }
+
+  // Wire bells and coloured glass appear only after the star reaches the tip.
+  function bell(g,p) {
+    g.strokeStyle = p;
+    g.lineWidth = .93;
+    g.beginPath();
+    g.arc(0,-11,2,0,TAU);
+    g.moveTo(-10,7);
+    g.bezierCurveTo(-5,3,-10,-9,0,-9);
+    g.bezierCurveTo(10,-9,5,3,10,7);
+    for (const k of [-1,1]) {
+      g.moveTo(k*4,6);
+      g.quadraticCurveTo(k*4,-8,0,-9);
+    }
+    g.moveTo(10,7);
+    g.ellipse(0,7,10,2.2,0,0,TAU);
+    g.moveTo(2,10);g.arc(0,10,2,0,Math.PI);
+    g.stroke();
+  }
+  function decorate(g,p,rot,s,t,light,pink) {
+    g.save();
+    for (let i=0;i<25;i++) {
+      const u=sqrt((i+.6)/25), a=i*2.39996+rot+.8, z=sin(a);
+      const r=6+207*u+s*76;
+      const x=cos(a)*r, y=56+455*u+z*r*.115 + s*32*cos(a+t*.54);
+      const size=(.75+.18*z+.11*u);
+      g.save();
+      g.translate(x,y);
+      g.scale(size,size);
+      g.globalAlpha=light*(.66+.34*z);
+      g.rotate(.12*cos(a+t));
+      if (i%4===1) bell(g,pink?"#ffd5e7":"#ffda96");
+      else {
+        const col=pink?["#ffc6d8","#ff83b1","#fff1f6"]:["#eb5457","#ffc55e","#e3efff"];
+        const v=g.createRadialGradient(-2,-2,0,0,0,6.8);
+        v.addColorStop(0,"#ffffff");v.addColorStop(.32,col[i%3]);v.addColorStop(1,pink?"#963e68":"#482237");
+        g.fillStyle=v; g.beginPath();g.arc(0,0,6.4,0,TAU);g.fill();
+      }
+      g.restore();
+    }
+    g.restore();
+  }
+  function draw(g,w,h,t,s,rot,L,intro,theme) {
+    const p = colors[theme], pink = theme === "pink";
+    const scale = L.height/600;
+    const sx = min(scale, min(L.cx,w-L.cx)/285);
+    const progress = clamp((intro-climbAt)/(crownAt-climbAt));
+    const light = fade((intro-crownAt-.05)/(end-crownAt-.05));
+    const angle = (rot-.37) * (1+.16*s);
+    const lift = -95*sin(Math.PI*fade(intro/1.6));
+    const shift = lift * (1-fade(progress*6));
+    g.save();
+    g.translate(L.cx,L.top);
+    g.scale(sx,scale);
+    ripples(g,p,t,intro,s);
+    if (progress>0) {
+      const ratio = min(1.7,max(.88,scale*g.canvas.width/w));
+      const limit = 546 - 534 * pow(progress,1.09);
+      flecks(g,p,ratio,rot,s,t,limit,pink);
+    }
+    const head = thread(g,p,angle,s,progress,pink,shift);
+    const start = fade(intro/climbAt);
+    const x = head.x * start + (1-start)*14*sin(4*intro);
+    const y = head.y+shift - (1-start)*25;
+    star(g,p,x,y,t,intro,pink);
+    if (light>0) decorate(g,p,rot,s,t,light,pink);
+    g.restore();
+    return light;
+  }
+  return {draw, observeFrame, duration:end};
+}
+
+</script>
+    <script>
+      "use strict";
+
+      // A fine layer of evergreen foliage behind the larger needle sprays.
+      function createForestCore() {
+        const cache = document.createElement("canvas");
+        cache.width = 512;
+        cache.height = 680;
+        const g = cache.getContext("2d");
+        let seed = 53781;
+        const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+        const shades = [
+          "#163b2d",
+          "#1a4431",
+          "#24523a",
+          "#2f6245",
+          "#416d4e",
+          "#588764",
+          "#749578",
+        ];
+        for (let i = 0; i < 14500; i++) {
+          const y = Math.sqrt(rnd()) * 0.808 + 0.083,
+            t = (y - 0.083) / 0.808;
+          const layer = (t * 10.2) % 1,
+            a = rnd() * 6.28,
+            strength = 0.73 + 0.27 * layer;
+          const r = (0.007 + 0.292 * t) * strength * Math.sqrt(rnd());
+          const x = 0.5 + (Math.cos(a) * r * 680) / 512,
+            z = Math.sin(a) * r;
+          const yy = y + z * 0.1;
+          const index = Math.min(
+            6,
+            Math.max(0, Math.floor(1.1 + 1.15 * Math.sin(a - 1.2) + rnd() * 3.3)),
+          );
+          g.fillStyle = shades[index];
+          g.globalAlpha = 0.52 + rnd() * 0.45;
+          const size = 0.65 + 1.23 * rnd() + 0.45 * t;
+          g.fillRect(x * 512, yy * 680, size, size * (0.7 + rnd() * 0.5));
+        }
+        g.globalAlpha = 1;
+        return function (ctx, lay, s) {
+          ctx.save();
+          ctx.globalAlpha = 0.87 - s * 0.43;
+          const W = ((lay.height * 512) / 680) * (1 - s * 0.24);
+          ctx.drawImage(
+            cache,
+            lay.cx - W / 2,
+            lay.top + lay.height * 0.13 * s,
+            W,
+            lay.height * (1 - 0.24 * s),
+          );
+          ctx.restore();
+        };
+      }
+      function createWinterTree() {
+        const TAU = Math.PI * 2,
+          arr = [];
+        let seed = 49320;
+        const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+        function sprite(w, h, fn) {
+          const c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          fn(c.getContext("2d"));
+          return c;
+        }
+        function shape(g, p, col) {
+          g.beginPath();
+          p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+          g.closePath();
+          g.fillStyle = col;
+          g.fill();
+        }
+        const leaves = Array.from({ length: 12 }, (_, i) =>
+          sprite(90, 52, (g) => {
+            const palette = [
+              ["#183f30", "#29583d", "#3b7250", "#739671"],
+              ["#153e31", "#23583e", "#46825d", "#70a079"],
+              ["#164436", "#346a4c", "#598560", "#8caa83"],
+            ][i % 3];
+            g.lineCap = "round";
+            for (let f = 0; f < 11; f++) {
+              const x0 = 3 + rand() * 22,
+                y0 = 15 + rand() * 8,
+                x1 = 41 + rand() * 38,
+                y1 = 8 + rand() * 26;
+              g.strokeStyle = palette[0];
+              g.lineWidth = 1.9;
+              g.beginPath();
+              g.moveTo(x0, y0);
+              g.lineTo(x1, y1);
+              g.stroke();
+              for (let j = 0; j < 24; j++) {
+                const u = j / 24,
+                  x = x0 + (x1 - x0) * u,
+                  y = y0 + (y1 - y0) * u,
+                  len = (4 + rand() * 12) * (1 - u * 0.7);
+                g.strokeStyle = palette[Math.floor(rand() * 4)];
+                g.lineWidth = 0.8 + rand() * 0.65;
+                g.beginPath();
+                g.moveTo(x, y);
+                g.lineTo(x + len * 0.87, y + (j % 2 ? -0.77 : 0.79) * len);
+                g.stroke();
+              }
+            }
+          }),
+        );
+        const light = sprite(56, 56, (g) => {
+          const v = g.createRadialGradient(28, 28, 0, 28, 28, 28);
+          [
+            [0, "#fffdec"],
+            [0.13, "#fff2b1"],
+            [0.32, "#ffcb69b8"],
+            [0.63, "#e4a24733"],
+            [1, "#d49a3700"],
+          ].forEach(([n, c]) => v.addColorStop(n, c));
+          g.fillStyle = v;
+          g.fillRect(0, 0, 56, 56);
+        });
+        const balls = [
+          ["#ffd0bd", "#b14848", "#651e32"],
+          ["#fff0bc", "#d3a45c", "#78603c"],
+          ["#fffef5", "#dddccb", "#8d9c91"],
+          ["#d9ead5", "#93afa0", "#456659"],
+        ].map(([hi, mid, lo]) =>
+          sprite(54, 61, (g) => {
+            g.strokeStyle = "#c4ab72";
+            g.lineWidth = 1.4;
+            g.beginPath();
+            g.ellipse(27, 7, 3.5, 4, 0, 0, TAU);
+            g.stroke();
+            g.fillStyle = "#b79961";
+            g.fillRect(22, 9, 10, 7);
+            const v = g.createRadialGradient(19, 25, 1, 26, 37, 24);
+            v.addColorStop(0, hi);
+            v.addColorStop(0.36, mid);
+            v.addColorStop(0.88, lo);
+            v.addColorStop(1, mid);
+            g.fillStyle = v;
+            g.beginPath();
+            g.arc(27, 36, 22, 0, TAU);
+            g.fill();
+            g.fillStyle = "#fff5d9bb";
+            g.beginPath();
+            g.ellipse(18, 25, 3, 2, -0.6, 0, TAU);
+            g.fill();
+          }),
+        );
+        const presents = [
+          ["#c8aa89", "#967759", "#ead4b1", "#ffeecc"],
+          ["#ae5658", "#70343b", "#cf8171", "#ecc58e"],
+          ["#92b5a7", "#557b70", "#c5d7bf", "#faebc7"],
+        ].map(([f, s, top, r]) =>
+          sprite(84, 82, (g) => {
+            shape(
+              g,
+              [
+                [7, 33],
+                [52, 39],
+                [52, 76],
+                [8, 70],
+              ],
+              f,
+            );
+            shape(
+              g,
+              [
+                [52, 39],
+                [77, 29],
+                [76, 67],
+                [52, 76],
+              ],
+              s,
+            );
+            shape(
+              g,
+              [
+                [7, 33],
+                [32, 23],
+                [77, 29],
+                [52, 39],
+              ],
+              top,
+            );
+            shape(
+              g,
+              [
+                [25, 35],
+                [31, 36],
+                [31, 73],
+                [25, 72],
+              ],
+              r,
+            );
+            shape(
+              g,
+              [
+                [25, 35],
+                [48, 25],
+                [54, 26],
+                [31, 36],
+              ],
+              r,
+            );
+            shape(
+              g,
+              [
+                [62, 35],
+                [67, 33],
+                [66, 70],
+                [61, 72],
+              ],
+              r,
+            );
+            shape(
+              g,
+              [
+                [18, 29],
+                [24, 26],
+                [67, 33],
+                [61, 36],
+              ],
+              r,
+            );
+            g.strokeStyle = r;
+            g.lineWidth = 2.4;
+            g.beginPath();
+            g.moveTo(43, 30);
+            g.bezierCurveTo(17, 25, 21, 1, 43, 30);
+            g.bezierCurveTo(49, 3, 74, 12, 43, 30);
+            g.stroke();
+          }),
+        );
+        function add(kind, y, r, a, size, img, drift, extra = {}) {
+          arr.push({
+            kind,
+            y,
+            r,
+            a,
+            size,
+            img,
+            drift,
+            phase: rand() * TAU,
+            id: arr.length,
+            ...extra,
+          });
+        }
+        for (let i = 0; i < 1220; i++) {
+          const u = Math.sqrt(rand()),
+            layer = (u * 9.7) % 1;
+          add(
+            "fir",
+            38 + 493 * u,
+            (6 + 187 * u) * (0.72 + 0.28 * layer) * Math.sqrt(0.09 + rand() * 0.91),
+            rand() * TAU,
+            13 + u * (16 + 17 * rand()),
+            leaves[i % 12],
+            8 + rand() * 28,
+          );
+        }
+        for (let i = 0; i < 234; i++) {
+          const u = Math.sqrt(rand());
+          add(
+            "light",
+            42 + 488 * u,
+            (6 + 181 * u) * (0.8 + rand() * 0.22),
+            rand() * TAU,
+            5 + rand() * 9,
+            light,
+            30 + rand() * 93,
+          );
+        }
+        for (let i = 0; i < 50; i++) {
+          const u = Math.sqrt((i + 0.45) / 50);
+          add(
+            "ball",
+            42 + 482 * u,
+            8 + 187 * u,
+            i * 2.39996,
+            9 + rand() * 13,
+            balls[i % 4],
+            49 + rand() * 117,
+          );
+        }
+        for (let i = 0; i < 7; i++)
+          add(
+            "gift",
+            550 + (i % 3) * 4,
+            68 + i * 13,
+            i * 2.41 - 0.75,
+            39 + (i % 3) * 10,
+            presents[i % 3],
+            58 + rand() * 83,
+          );
+        const bands = [
+          { a: 0.25, turn: 3.2, w: 3.75, col: ["#93622f", "#cc954c", "#edc37c", "#f8db9e"] },
+          { a: 2.54, turn: 2.13, w: 2.9, col: ["#702931", "#94333b", "#b74243", "#cd6358"] },
+          { a: 3.04, turn: 4.1, w: 0.84, col: ["#9c7040", "#c5a16b", "#e5cc94", "#ffdfab"] },
+        ];
+        for (let j = 0; j < bands.length; j++) {
+          const b = bands[j],
+            n = Math.ceil(b.turn * 44);
+          for (let i = 0; i < n; i++) {
+            const u = (i + 0.5) / n;
+            add(
+              "band",
+              52 + 478 * u,
+              12 + 187 * u,
+              b.a + TAU * b.turn * u,
+              b.w,
+              null,
+              40 + 116 * u,
+              { b, u, n, j },
+            );
+          }
+        }
+        const star = sprite(160, 160, (g) => {
+          g.drawImage(light, 0, 0, 160, 160);
+          const p = Array.from({ length: 10 }, (_, i) => {
+            const a = (i * Math.PI) / 5 - Math.PI / 2,
+              r = i % 2 ? 16 : 40;
+            return [80 + r * Math.cos(a), 80 + r * Math.sin(a)];
+          });
+          for (let i = 0; i < 10; i++)
+            shape(
+              g,
+              [[80, 80], p[i], p[(i + 1) % 10]],
+              ["#ffedb3", "#cd9950", "#fff5ce", "#e1b568", "#f0ce8a"][i % 5],
+            );
+          g.lineWidth = 1.5;
+          g.strokeStyle = "#ffedbd";
+          g.beginPath();
+          p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+          g.closePath();
+          g.stroke();
+        });
+        // Metallic ribbon color varies smoothly around the front and back of the tree.
+        for (const band of bands) {
+          const stops = band.col.map((hex) =>
+            [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)),
+          );
+          band.lut = Array.from({ length: 96 }, (_, i) => {
+            const u = (i * 3) / 95,
+              j = Math.min(2, Math.floor(u)),
+              mix = u - j;
+            return (
+              "rgb(" +
+              stops[j].map((v, k) => Math.round(v + (stops[j + 1][k] - v) * mix)).join(",") +
+              ")"
+            );
+          });
+        }
+        const core = createForestCore();
+        function draw(g, w, h, t, s, rot, L) {
+          core(g, L, s);
+          g.save();
+          g.translate(L.cx, L.top);
+          g.scale(L.height / 600, L.height / 600);
+          const spread = s * Math.min(1.23, Math.max(0.78, (w / L.height) * 0.74));
+          g.save();
+          g.translate(0, 564);
+          g.scale(1 + spread * 0.3, 0.137);
+          const fog = g.createRadialGradient(0, 0, 0, 0, 0, 228);
+          fog.addColorStop(0, "#97ba8d2d");
+          fog.addColorStop(1, "#97ba8d00");
+          g.fillStyle = fog;
+          g.fillRect(-230, -230, 460, 460);
+          g.restore();
+          for (let j = 0; j < 3; j++) {
+            g.lineWidth = 0.8;
+            g.strokeStyle = "rgba(211,194,149," + (0.18 - j * 0.039) + ")";
+            g.beginPath();
+            g.ellipse(0, 565, 151 + j * 35 + spread * 41, 18 + j * 5, 0, 0, TAU);
+            g.stroke();
+          }
+          g.save();
+          g.globalAlpha = 1 - s;
+          g.fillStyle = "#554335";
+          g.fillRect(-7, 518, 14, 36);
+          g.restore();
+          for (const o of arr) {
+            const a = o.a + rot + s * 0.21,
+              R =
+                o.kind === "fir"
+                  ? o.r * (1 - 0.24 * s) + o.drift * 0.28 * spread
+                  : o.r + o.drift * spread,
+              Y0 =
+                o.kind === "fir"
+                  ? o.y * (1 - 0.24 * s) + 78 * s
+                  : o.kind === "band"
+                    ? o.y * (1 - 0.29 * s) + 76 * s
+                    : o.y,
+              Y =
+                Y0 +
+                (o.kind === "gift"
+                  ? -s * (64 + (o.id % 4) * 23)
+                  : o.kind === "band"
+                    ? Math.sin(o.u * TAU + o.j) * s * 24
+                    : o.kind === "fir"
+                      ? 0
+                      : s * 15 * Math.sin(t * 0.7 + o.phase));
+            o.face = Math.cos(a);
+            o.z = Math.sin(a) * R;
+            o.x = o.face * R;
+            o.Y = Y + o.z * 0.133;
+            if (o.kind === "band") {
+              const du = 0.509 / o.n,
+                da = TAU * o.b.turn * du,
+                dr = (187 + 116 * spread) * du,
+                dy = (478 * (1 - 0.29 * s) + 24 * s * TAU * Math.cos(o.u * TAU + o.j)) * du;
+              o.x1 = Math.cos(a - da) * (R - dr);
+              o.y1 = Y - dy + Math.sin(a - da) * (R - dr) * 0.133;
+              o.x2 = Math.cos(a + da) * (R + dr);
+              o.y2 = Y + dy + Math.sin(a + da) * (R + dr) * 0.133;
+              o.lvl = Math.min(95, Math.max(0, Math.round(48 + Math.sin(a) * 47)));
+            }
+          }
+          arr.sort((a, b) => a.z - b.z || a.id - b.id);
+          for (const o of arr) {
+            const { x, Y, size } = o;
+            if (o.kind === "band") {
+              const { x1, x2, y1, y2 } = o,
+                edge = size * Math.min(1, Math.min(o.u, 1 - o.u) * 55 + 0.05);
+              shape(
+                g,
+                [
+                  [x1, y1 - edge],
+                  [x2, y2 - edge],
+                  [x2, y2 + edge],
+                  [x1, y1 + edge],
+                ],
+                o.b.lut[o.lvl],
+              );
+              if (!o.j && o.lvl > 52) {
+                g.strokeStyle = "#f8dd9e";
+                g.lineWidth = 0.68;
+                g.beginPath();
+                g.moveTo(x1, y1 - edge);
+                g.lineTo(x2, y2 - edge);
+                g.stroke();
+              }
+            } else if (o.kind === "fir") {
+              const sw = size * (0.64 + 0.36 * Math.abs(o.face));
+              g.save();
+              g.translate(x, Y);
+              g.scale(o.face < 0 ? -1 : 1, 1);
+              g.drawImage(o.img, -sw * 0.3, -size * 0.26, sw, size * 0.67);
+              g.restore();
+            } else if (o.kind === "light") {
+              const sz = size * (0.88 + 0.12 * Math.sin(t * 1.4 + o.phase));
+              g.drawImage(light, x - sz / 2, Y - sz / 2, sz, sz);
+              if (size > 12.6) {
+                g.strokeStyle = "#ffedbbbc";
+                g.lineWidth = 0.65;
+                g.beginPath();
+                g.moveTo(x - 2.5, Y);
+                g.lineTo(x + 2.5, Y);
+                g.moveTo(x, Y - 3.6);
+                g.lineTo(x, Y + 3.6);
+                g.stroke();
+              }
+            } else
+              g.drawImage(
+                o.img,
+                x - size / 2,
+                Y - size * 0.53,
+                size,
+                size * (o.kind === "ball" ? 1.13 : 1),
+              );
+          }
+          const sz = 91 + Math.sin(t * 0.8) * 2;
+          g.drawImage(star, -sz / 2, 22 + 69 * s - sz / 2, sz, sz);
+          g.restore();
+        }
+        return { draw };
+      }
+      function createMemoryCards() {
+        const items = [],
+          names = ["林间灯火", "极光来信", "雪国列车", "冬夜灯塔", "暮色山湖", "平安夜钟声"];
+        const skies = [
+          ["#283f53", "#cda18a"],
+          ["#0c243c", "#468583"],
+          ["#353651", "#dca07a"],
+          ["#17304d", "#b5a3a2"],
+          ["#5b627b", "#e9ae7d"],
+          ["#182b49", "#81849b"],
+        ];
+        let targets = [];
+        function paint(i) {
+          const c = document.createElement("canvas");
+          c.width = 480;
+          c.height = 320;
+          const g = c.getContext("2d");
+          let seed = 2001 + i * 71;
+          const r = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+          function poly(pts, clr) {
+            g.fillStyle = clr;
+            g.beginPath();
+            pts.forEach(([x, y], n) => (n ? g.lineTo(x, y) : g.moveTo(x, y)));
+            g.closePath();
+            g.fill();
+          }
+          function circle(x, y, n, col) {
+            g.beginPath();
+            g.arc(x, y, n, 0, Math.PI * 2);
+            g.fillStyle = col;
+            g.fill();
+          }
+          function rect(x, y, w, h, col) {
+            g.fillStyle = col;
+            g.fillRect(x, y, w, h);
+          }
+          function pine(x, y, s) {
+            rect(x - s * 0.022, y - s * 0.22, s * 0.044, s * 0.22, "#3d4545");
+            for (let j = 0; j < 4; j++) {
+              const b = y - s * (0.7 - j * 0.2),
+                w = s * (0.07 + j * 0.045);
+              poly(
+                [
+                  [x, b - s * 0.29],
+                  [x + w, b + s * 0.1],
+                  [x + w * 0.4, b + s * 0.08],
+                  [x - w * 0.38, b + s * 0.12],
+                  [x - w, b + s * 0.13],
+                ],
+                "#25474b",
+              );
+              poly(
+                [
+                  [x, b - s * 0.29],
+                  [x - w, b + s * 0.13],
+                  [x - w * 0.3, b - 0.04 * s],
+                  [x - w * 0.49, b + s * 0.04],
+                ],
+                "#a9beb7",
+              );
+            }
+          }
+          function house(x, y, s) {
+            g.save();
+            g.translate(x, y);
+            g.scale(s, s);
+            rect(-28, -25, 56, 25, "#674a3c");
+            rect(14, -44, 6, 23, "#61483d");
+            poly(
+              [
+                [-34, -26],
+                [-9, -48],
+                [36, -28],
+                [28, -24],
+                [-8, -39],
+                [-25, -19],
+              ],
+              "#f1e5ce",
+            );
+            poly(
+              [
+                [-24, -25],
+                [-8, -38],
+                [22, -25],
+              ],
+              "#79533e",
+            );
+            for (let x of [-19, -10, 12]) {
+              rect(x, -19, 6, 9, "#ffcc75");
+              rect(x + 2, -19, 1, 9, "#98734c");
+            }
+            rect(1, -14, 6, 14, "#503d34");
+            g.restore();
+          }
+          const sky = g.createLinearGradient(0, 0, 0, 225);
+          sky.addColorStop(0, skies[i][0]);
+          sky.addColorStop(1, skies[i][1]);
+          rect(0, 0, 480, 320, sky);
+          for (let j = 0; j < 125; j++) circle(r() * 480, r() * 170, 0.3 + r() * 0.8, "#dbd7c4");
+          if (i === 1) {
+            for (let x = -15; x < 495; x += 1.6) {
+              let y = 67 + 26 * Math.sin(x * 0.013) + 12 * Math.cos(x * 0.032);
+              const v = g.createLinearGradient(0, y - 51, 0, y + 6);
+              v.addColorStop(0, "#70eac400");
+              v.addColorStop(0.76, "#67d69b70");
+              v.addColorStop(1, "#66cda211");
+              poly(
+                [
+                  [x - 12, y - 51],
+                  [x - 9, y - 49],
+                  [x + 1.5, y + 6],
+                  [x, y + 5],
+                ],
+                v,
+              );
+            }
+          } else {
+            const x = [347, 0, 365, 68, 330, 90][i],
+              y = i === 4 ? 113 : 65;
+            const h = g.createRadialGradient(x, y, 0, x, y, 35);
+            h.addColorStop(0, "#ffe0aab3");
+            h.addColorStop(1, "#ffe0aa00");
+            rect(x - 35, y - 35, 70, 70, h);
+            circle(x, y, i === 4 ? 15 : 9, "#ffe4b4");
+          }
+          for (let j = 0; j < 3; j++) {
+            let y = 152 + j * 24,
+              p = [[0, 320]];
+            for (let x = -10; x <= 495; x += 15) {
+              y += (r() - 0.5) * (58 - j * 12);
+              y = Math.max(106 + j * 29, Math.min(184 + j * 12, y));
+              p.push([x, y]);
+            }
+            p.push([495, 320]);
+            poly(p, ["#87939c", "#667988", "#475f6c"][j]);
+          }
+          for (let j = 0; j < 125; j++) pine(j * 4, 216 + r() * 15, 8 + r() * 20);
+          poly(
+            [
+              [0, 214],
+              [69, 209],
+              [133, 220],
+              [201, 215],
+              [271, 224],
+              [389, 210],
+              [480, 217],
+              [480, 320],
+              [0, 320],
+            ],
+            "#e3dfd0",
+          );
+          if (i === 0 || i === 1) {
+            house(280, 245, i === 0 ? 1.57 : 0.93);
+            if (i === 0) house(355, 223, 0.6);
+            for (let n = 0; n < 15; n++) pine(n * 36, 222 + r() * 14, 24 + r() * 30);
+          }
+          if (i === 2) {
+            g.save();
+            g.translate(74, 246);
+            g.rotate(-0.055);
+            rect(-110, -1, 560, 5, "#6b6664");
+            for (let j = 0; j < 3; j++) {
+              const x = j * 66;
+              rect(x, -26, 61, 21, "#a34f43");
+              rect(x - 2, -28, 65, 3, "#453f43");
+              for (let q = 0; q < 6; q++) rect(x + 5 + q * 9, -21, 6, 7, "#fed181");
+              for (let off of [8, 48]) circle(x + off, -4, 4, "#373b3f");
+            }
+            rect(200, -26, 29, 22, "#24434a");
+            rect(226, -19, 37, 15, "#29464a");
+            rect(247, -29, 8, 10, "#223c40");
+            rect(204, -21, 10, 8, "#f7cc88");
+            for (let x of [205, 226, 240, 253]) circle(x, -3, 5, "#2b3238");
+            for (let q = 0; q < 19; q++)
+              circle(252 - q * 3.6, -34 - q * 1.5, 3 + q * 0.34, "#e8ddcb63");
+            g.restore();
+          }
+          if (i === 3 || i === 4) {
+            poly(
+              [
+                [0, 230],
+                [105, 222],
+                [242, 234],
+                [348, 216],
+                [480, 225],
+                [480, 320],
+                [0, 320],
+              ],
+              "#698591",
+            );
+            for (let j = 0; j < 216; j++)
+              rect(r() * 480, 230 + r() * 90, 3 + r() * 28, 0.5 + r(), "#cecbc188");
+            if (i === 3) {
+              poly(
+                [
+                  [196, 248],
+                  [254, 202],
+                  [289, 201],
+                  [338, 222],
+                  [369, 239],
+                ],
+                "#455755",
+              );
+              poly(
+                [
+                  [256, 211],
+                  [262, 123],
+                  [275, 123],
+                  [284, 211],
+                ],
+                "#ebded1",
+              );
+              poly(
+                [
+                  [260, 170],
+                  [278, 170],
+                  [280, 184],
+                  [258, 184],
+                ],
+                "#aa6055",
+              );
+              rect(259, 111, 20, 14, "#45555a");
+              rect(261, 113, 16, 9, "#f3ce83");
+              poly(
+                [
+                  [255, 111],
+                  [269, 99],
+                  [282, 111],
+                ],
+                "#424952",
+              );
+              poly(
+                [
+                  [262, 115],
+                  [123, 95],
+                  [103, 128],
+                ],
+                "#ffeeaa22",
+              );
+              house(305, 211, 0.55);
+            }
+          }
+          if (i === 5) {
+            for (let j = 0; j < 7; j++) house(43 + j * 65, 226 + r() * 16, 0.59 + r() * 0.26);
+            rect(273, 158, 26, 69, "#665859");
+            poly(
+              [
+                [268, 159],
+                [286, 98],
+                [303, 159],
+              ],
+              "#30404d",
+            );
+            rect(284, 92, 2, 9, "#e1cfa6");
+            circle(286, 168, 5, "#e2cfa3");
+            rect(217, 190, 62, 37, "#786460");
+            poly(
+              [
+                [210, 191],
+                [242, 163],
+                [279, 190],
+              ],
+              "#eae2cd",
+            );
+            for (let x of [226, 241, 281]) rect(x, 200, 6, 11, "#f6cd80");
+          }
+          for (let q = 0; q < 11; q++)
+            pine(q < 6 ? r() * 58 : 415 + r() * 69, 294 + r() * 29, 65 + r() * 66);
+          for (let j = 0; j < 2700; j++)
+            rect(r() * 480, r() * 320, r() * 2 + 1, 1, r() > 0.5 ? "#fdf0d710" : "#1b242517");
+          return c;
+        }
+        function add(image, title) {
+          const obj = { image, title };
+          items.push(obj);
+          return obj;
+        }
+        names.forEach((name, i) => add(paint(i), name));
+        function draw(g, w, h, t, s, rot, L, theme, alpha) {
+          if (alpha < .03) {
+            targets = [];
+            return;
+          }
+          const glass = theme !== "green";
+          const shown = items.slice(-15),
+            H = L.height;
+          targets = shown
+            .map((item, i) => {
+              const row = (i + 0.55) / shown.length,
+                a = i * 2.39996 + rot + t * 0.013;
+              const phi = (i * Math.PI * 2) / shown.length + rot * 0.62 - 0.25,
+                z = Math.cos(a),
+                depth = z * (1 - s) + Math.cos(phi) * s;
+              const reach = Math.min(H * 0.83, Math.min(L.cx, w - L.cx) * 0.86);
+              const x =
+                L.cx + (1 - s) * Math.sin(a) * H * (0.069 + row * 0.24) + s * Math.sin(phi) * reach;
+              const y =
+                L.top +
+                H *
+                  ((1 - s) * (0.235 + row * 0.65 - z * 0.018) +
+                    s * (0.51 - 0.32 * Math.cos(phi) + Math.sin(phi * 3 + 0.5) * 0.045));
+              const full = Math.min(H * (0.093 + z * 0.013 + s * 0.071), w * (0.11 + s * 0.05));
+              const bead = Math.min(full, Math.max(22, H * (.06 + .009 * z)));
+              const width = glass ? bead * (1 - s) + full * s : full;
+              const height = width * (glass ? 1 - .29 * s : .71);
+              return {
+                item,
+                x,
+                y,
+                width,
+                height,
+                radius: glass && s < .99 ? height * .5 * (1 - s) : 0,
+                angle: 0.09 * Math.sin(a) + s * 0.085 * Math.sin(phi),
+                depth,
+              };
+            })
+            .sort((a, b) => a.depth - b.depth);
+          for (const p of targets) {
+            g.save();
+            g.globalAlpha = alpha;
+            g.translate(p.x, p.y);
+            g.rotate(p.angle);
+            const { width: W, height: J } = p;
+            const m = Math.max(1, W * 0.039);
+            const img = p.item.image;
+            if (p.radius > 0) {
+              const rim = theme === "pink" ? "#ffd3e7" : "#c2e6ff";
+              const size = Math.min(img.width, img.height * W / J);
+              const crop = size * J / W;
+              g.strokeStyle = rim;
+              g.lineWidth = .9;
+              g.beginPath();
+              g.arc(0, -J/2-2, 2.35, 0, Math.PI * 2);
+              g.stroke();
+              g.beginPath();
+              g.roundRect(-W/2, -J/2, W, J, p.radius);
+              g.save();
+              g.clip();
+              g.drawImage(img,(img.width-size)/2,(img.height-crop)/2,size,crop,-W/2,-J/2,W,J);
+              const shine = g.createRadialGradient(-W*.21,-J*.29,0,0,0,W*.54);
+              shine.addColorStop(0,"#ffffffc4");
+              shine.addColorStop(.26,rim+"33");
+              shine.addColorStop(.68,"#162b5018");
+              shine.addColorStop(1,rim+"b0");
+              g.fillStyle = shine;
+              g.fillRect(-W/2,-J/2,W,J);
+              g.restore();
+              g.shadowColor = rim;
+              g.shadowBlur = 4;
+              g.stroke();
+              g.restore();
+              continue;
+            }
+            g.shadowColor = "#061710a6";
+            g.shadowBlur = 4;
+            g.fillStyle = "#c3ad7f";
+            g.fillRect(-W / 2, -J / 2, W, J);
+            g.shadowBlur = 0;
+            g.fillStyle = "#f5e8cf";
+            g.fillRect(-W / 2 + 0.75, -J / 2 + 0.75, W - 1.5, J - 1.5);
+            const iw = img.width,
+              ih = img.height,
+              dw = W - 2 * m,
+              dh = J - 2.3 * m,
+              k = Math.max(dw / iw, dh / ih),
+              sw = dw / k,
+              sh = dh / k;
+            g.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, -W / 2 + m, -J / 2 + m, dw, dh);
+            g.restore();
+          }
+        }
+        function hit(x, y) {
+          // A visible photo always wins over the touch padding of its neighbours.
+          let nearest = null, best = Infinity;
+          for (let i = targets.length - 1; i >= 0; i--) {
+            const p = targets[i],
+              dx = x - p.x,
+              dy = y - p.y,
+              cs = Math.cos(p.angle),
+              sn = Math.sin(p.angle),
+              u = Math.abs(dx * cs + dy * sn),
+              v = Math.abs(dy * cs - dx * sn),
+              halfW = p.width / 2, halfH = p.height / 2;
+            if (u > Math.max(20, halfW + 4) || v > Math.max(20, halfH + 4)) continue;
+            const cornerX = Math.max(0, u - halfW + p.radius);
+            const cornerY = Math.max(0, v - halfH + p.radius);
+            if (cornerX * cornerX + cornerY * cornerY <= p.radius * p.radius) return p.item;
+            const distance = dx * dx + dy * dy;
+            if (distance < best) {
+              best = distance;
+              nearest = p.item;
+            }
+          }
+          return nearest;
+        }
+        return { items, draw, add, hit };
+      }
+      function createGestureControl({ video, onStatus, onPose, onTurn, onFrame }) {
+        const visionAssets = new URL("./assets/vision", document.baseURI).href;
+        const modelUrl =
+          "./assets/vision/hand_landmarker.task";
+        let active = null;
+
+        function release() {
+          const run = active;
+          if (!run) return;
+          active = null;
+          clearTimeout(run.timer);
+          cancelAnimationFrame(run.frame);
+          video.pause();
+          video.srcObject = null;
+          run.stream?.getTracks().forEach((track) => track.stop());
+          run.model?.close();
+          onFrame?.(null);
+        }
+        function stop() {
+          release();
+          onStatus("off", "手势已关闭");
+        }
+        function fail(run, message) {
+          if (active !== run) return;
+          release();
+          onStatus("error", message);
+        }
+        function deadline(run, ms, message) {
+          clearTimeout(run.timer);
+          run.timer = setTimeout(() => fail(run, message), ms);
+        }
+
+        function classify(points) {
+          const d = (a, b) =>
+            Math.hypot(
+              points[a].x - points[b].x,
+              points[a].y - points[b].y,
+              points[a].z - points[b].z,
+            );
+          const palm = Math.max(d(5, 17), d(0, 9) * 0.8, 0.00001);
+          const straight = [8, 12, 16, 20].map(
+            (tip) =>
+              d(tip, 0) > d(tip - 2, 0) * 1.12 && d(tip, tip - 3) > d(tip - 2, tip - 3) * 1.45,
+          );
+          const [index, middle, ring, pinky] = straight;
+          if (d(4, 8) < palm * 0.32 && (middle || ring || pinky)) return "photo";
+          if (index && middle && !ring && !pinky) return "wish";
+          if (straight.every(Boolean)) return "spread";
+          if (straight.every((value) => !value)) return "tree";
+          return "";
+        }
+
+        async function toggle() {
+          if (active) return stop();
+          if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+            onStatus("error", "请在支持摄像头的浏览器中，通过 HTTPS 或 localhost 开启手势");
+            return;
+          }
+          const run = { timer: 0, frame: 0, stream: null, model: null };
+          active = run;
+          let phase = "camera";
+          try {
+            onStatus("loading", "请允许使用摄像头");
+            deadline(run, 45000, "摄像头授权超时，可以重试或使用按钮");
+            const stream = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: {
+                facingMode: "user",
+                width: { ideal: 480 },
+                height: { ideal: 360 },
+                frameRate: { ideal: 20, max: 30 },
+              },
+            });
+            if (active !== run) {
+              stream.getTracks().forEach((track) => track.stop());
+              return;
+            }
+            run.stream = stream;
+            stream
+              .getVideoTracks()[0]
+              ?.addEventListener("ended", () => fail(run, "摄像头连接已中断，可以重新开启"), {
+                once: true,
+              });
+            video.muted = true;
+            video.playsInline = true;
+            video.srcObject = stream;
+            await video.play();
+            if (active !== run) return;
+
+            phase = "model";
+            onStatus("loading", "正在加载手势模型…");
+            deadline(run, 240000, "手势模型加载超时，请检查网络或使用按钮");
+            const { FilesetResolver, HandLandmarker } = await import(visionAssets + "/vision_bundle.js");
+            if (active !== run) return;
+            const files = await FilesetResolver.forVisionTasks(visionAssets + "/wasm");
+            if (active !== run) return;
+            const model = await HandLandmarker.createFromOptions(files, {
+              baseOptions: { modelAssetPath: modelUrl, delegate: "CPU" },
+              runningMode: "VIDEO",
+              numHands: 1,
+              minHandDetectionConfidence: 0.55,
+              minTrackingConfidence: 0.55,
+            });
+            if (active !== run) {
+              model.close();
+              return;
+            }
+            run.model = model;
+            clearTimeout(run.timer);
+            onStatus("on", "手势已开启");
+
+            let lastTime = -1,
+              nextRead = 0,
+              candidate = "",
+              since = 0,
+              held = "";
+            let previousX = null;
+            function frame(now) {
+              if (active !== run) return;
+              if (now >= nextRead && video.readyState >= 2 && video.currentTime !== lastTime) {
+                nextRead = now + 85;
+                lastTime = video.currentTime;
+                try {
+                  const result = model.detectForVideo(video, now);
+                  const points = result.landmarks?.[0];
+                  onFrame?.(points || null);
+                  const pose = points ? classify(result.worldLandmarks?.[0] || points) : "";
+                  if (pose !== candidate) {
+                    candidate = pose;
+                    since = now;
+                  }
+                  if (now - since >= (pose ? 220 : 350) && pose !== held) {
+                    held = pose;
+                    if (held) onPose(held);
+                  }
+                  if (points && pose === "spread" && held === "spread") {
+                    const x = (points[0].x + points[9].x) / 2;
+                    if (previousX !== null) {
+                      const dx = previousX - x;
+                      if (Math.abs(dx) > 0.006 && Math.abs(dx) < 0.18) onTurn?.(dx * 3.4);
+                    }
+                    previousX = x;
+                  } else previousX = null;
+                } catch {
+                  fail(run, "手势识别已中断，可以重试或使用按钮");
+                  return;
+                }
+              }
+              if (active === run) run.frame = requestAnimationFrame(frame);
+            }
+            run.frame = requestAnimationFrame(frame);
+          } catch (error) {
+            const message =
+              phase === "model"
+                ? "手势模型未能加载，请检查网络或使用按钮"
+                : error.name === "NotAllowedError"
+                  ? "摄像头未获授权，仍可使用按钮互动"
+                  : error.name === "NotFoundError"
+                    ? "未检测到摄像头，仍可使用按钮互动"
+                    : "摄像头无法启动，请检查设备或使用按钮";
+            fail(run, message);
+          }
+        }
+        window.addEventListener("pagehide", () => {
+          if (active) stop();
+        });
+        return { toggle, stop };
+      }
+      // Scene and interaction.
+      const el = (id) => document.getElementById(id);
+      const scene = el("scene"),
+        app = el("app"),
+        ctx = scene.getContext("2d", { alpha: false });
+      const tree = createWinterTree(),
+        crystal = createCrystalTree(),
+        cards = createMemoryCards(),
+        night = createNightSky();
+      const memory = el("memory"),
+        wish = el("wish");
+      const motion = matchMedia("(prefers-reduced-motion: reduce)");
+      let theme = "blue", intro = motion.matches ? crystal.duration : 0;
+      const swatches = document.querySelectorAll(".colors button");
+      const finishIntro = () => { intro = crystal.duration; };
+      for (const button of swatches) {
+        button.onclick = () => {
+          theme = button.dataset.theme;
+          document.body.dataset.color = theme;
+          for (const b of swatches) b.setAttribute("aria-pressed", String(b === button));
+          el("replay").hidden = theme === "green";
+          finishIntro();
+        };
+      }
+      el("replay").onclick = () => {
+        gatherOrScatter(false);
+        rotation = .37;
+        spin = spread = intro = last = 0;
+        frozenRotationUntil = 0;
+      };
+      motion.addEventListener("change", () => { if (motion.matches) finishIntro(); });
+      let width = 0,
+        height = 0,
+        layout = null,
+        targetSpread = 0,
+        spread = 0,
+        rotation = 0.37,
+        spin = 0,
+        time = 0,
+        last = 0,
+        current = 0;
+      let handPoint = null;
+      let drag = null,
+        toastTimer = 0,
+        frameId = 0,
+        frozenRotationUntil = 0;
+      function icon(button, name) {
+        button.querySelector("use").setAttribute("href", "#" + name);
+      }
+      function say(message, ms = 3700) {
+        clearTimeout(toastTimer);
+        el("status").textContent = message;
+        if (ms) toastTimer = setTimeout(() => (el("status").textContent = ""), ms);
+      }
+      function compose() {
+        lastPaint = null;
+        crystal.observeFrame(0);
+        width = app.clientWidth;
+        height = app.clientHeight;
+        const ratio = Math.min(window.devicePixelRatio || 1, 1.75);
+        scene.width = Math.max(1, Math.round(width * ratio));
+        scene.height = Math.max(1, Math.round(height * ratio));
+        ctx.setTransform(
+          scene.width / Math.max(1, width),
+          0,
+          0,
+          scene.height / Math.max(1, height),
+          0,
+          0,
+        );
+        const narrow = (width <= 700 && height > 500) || width / height <= 0.8;
+        let top = narrow
+          ? Math.max(document.querySelector(".hero").getBoundingClientRect().bottom + 5, height * .23)
+          : Math.max(58, height * 0.118);
+        const ground = height - (narrow ? 105 : height <= 500 ? 46 : 97);
+        const size = Math.max(85, Math.min(ground - top, narrow ? width * 1.31 : width * 0.66));
+        top += Math.max(0, (ground - top - size) * 0.45);
+        layout = { cx: width * (narrow ? 0.5 : 0.62), top: top, height: size };
+        night.bake(width, height, layout);
+        if (!frameId && !document.hidden) frameId = requestAnimationFrame(render);
+      }
+      let lastPaint = null;
+      function render(now) {
+        frameId = 0;
+        const elapsed = (now - (last || now)) / 1000;
+        const dt = Math.min(0.05, elapsed);
+        last = now;
+        const reduce = motion.matches;
+        const animatingParticles = !reduce && theme !== "green" && !memory.open && !wish.open;
+        crystal.observeFrame(animatingParticles ? elapsed : 0);
+        if (!memory.open && !wish.open) {
+          intro = Math.min(crystal.duration, intro + elapsed);
+          if (!reduce) {
+            time += dt;
+            if (!drag && intro >= crystal.duration && now > frozenRotationUntil)
+              rotation += dt * (0.077 + spread * 0.028);
+          }
+          if (!drag) {
+            rotation += spin * dt;
+            spin *= Math.exp(-5.7 * dt);
+          }
+          spread = reduce
+            ? targetSpread
+            : spread + (targetSpread - spread) * (1 - Math.exp(-3.7 * dt));
+          if (Math.abs(spread - targetSpread) < 0.0008) spread = targetSpread;
+        }
+        // When a letter is open or reduced motion is active, reuse the already painted frame.
+        const view = [
+          width,
+          height,
+          time,
+          intro,
+          theme,
+          spread,
+          rotation,
+          cards.items.length,
+          handPoint?.x,
+          handPoint?.y,
+          memory.open,
+          wish.open,
+        ];
+        if (lastPaint && view.every((value, i) => value === lastPaint[i])) {
+          if (!document.hidden) frameId = requestAnimationFrame(render);
+          return;
+        }
+        lastPaint = view;
+        night.draw(ctx, width, height, time, spread, rotation, layout);
+        let opacity = 1;
+        if (theme === "green") tree.draw(ctx, width, height, time, spread, rotation, layout);
+        else opacity = crystal.draw(ctx, width, height, time, spread, rotation, layout, intro, theme);
+        cards.draw(ctx, width, height, time, spread, rotation, layout, theme, opacity);
+        if (handPoint && !memory.open && !wish.open) {
+          ctx.save();
+          ctx.strokeStyle = "#ffdc97";
+          ctx.fillStyle = "#fff2ca";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(handPoint.x, handPoint.y, 8, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(handPoint.x, handPoint.y, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        if (!document.hidden) frameId = requestAnimationFrame(render);
+      }
+      function gatherOrScatter(value) {
+        finishIntro();
+        targetSpread = value ? 1 : 0;
+        const btn = el("scatter");
+        btn.setAttribute("aria-pressed", String(!!value));
+        icon(btn, value ? "treeicon" : "spark");
+        btn.querySelector("span").textContent = value ? "聚成圣诞树" : "展开星河";
+      }
+      function refreshCount() {
+        el("count").textContent = String(cards.items.length).padStart(2, "0") + " 张回忆";
+      }
+      function showPhoto(i) {
+        const all = cards.items;
+        current = ((i % all.length) + all.length) % all.length;
+        const item = all[current],
+          img = item.image,
+          canvas = el("preview"),
+          g = canvas.getContext("2d");
+        const iw = img.naturalWidth || img.width,
+          ih = img.naturalHeight || img.height;
+        g.fillStyle = "#172723";
+        g.fillRect(0, 0, canvas.width, canvas.height);
+        const k = Math.min(canvas.width / iw, canvas.height / ih),
+          dw = iw * k,
+          dh = ih * k;
+        g.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+        el("caption").textContent = item.title;
+        el("sequence").textContent =
+          String(current + 1).padStart(2, "0") + " / " + String(all.length).padStart(2, "0");
+        if (wish.open) wish.close();
+        if (!memory.open) memory.showModal();
+      }
+      function showWish() {
+        if (memory.open) memory.close();
+        if (!wish.open) wish.showModal();
+      }
+      for (const d of [memory, wish]) {
+        d.querySelector(".close").onclick = () => d.close();
+        d.addEventListener("click", (ev) => {
+          const r = d.getBoundingClientRect();
+          if (
+            ev.target === d &&
+            (ev.clientX < r.left ||
+              ev.clientX > r.right ||
+              ev.clientY < r.top ||
+              ev.clientY > r.bottom)
+          )
+            d.close();
+        });
+      }
+      el("scatter").onclick = () => gatherOrScatter(!targetSpread);
+      el("album").onclick = () => showPhoto(current);
+      el("greet").onclick = showWish;
+      el("prev").onclick = () => showPhoto(current - 1);
+      el("next").onclick = () => showPhoto(current + 1);
+      window.addEventListener("keydown", (ev) => {
+        if (memory.open && ["ArrowLeft", "ArrowRight"].includes(ev.key)) {
+          ev.preventDefault();
+          showPhoto(current + (ev.key === "ArrowRight" ? 1 : -1));
+          return;
+        }
+        if (memory.open || wish.open || document.activeElement !== scene) return;
+        if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
+          ev.preventDefault();
+          finishIntro();
+          rotation += (ev.key === "ArrowRight" ? 1 : -1) * 0.13;
+        }
+        if (ev.key === " ") {
+          ev.preventDefault();
+          gatherOrScatter(!targetSpread);
+        }
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          showPhoto(current);
+        }
+      });
+      function position(ev) {
+        const r = scene.getBoundingClientRect();
+        return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+      }
+      let pendingPhoto = null;
+      scene.addEventListener("pointerdown", (ev) => {
+        if (!ev.isPrimary || ev.button !== 0) return;
+        pendingPhoto = null;
+        const pt = position(ev);
+        drag = {
+          id: ev.pointerId,
+          photo: cards.hit(pt.x, pt.y),
+          x: pt.x,
+          y: pt.y,
+          lastX: pt.x,
+          moved: false,
+          at: performance.now(),
+        };
+        spin = 0;
+        scene.setPointerCapture(ev.pointerId);
+        scene.style.cursor = "grabbing";
+      });
+      scene.addEventListener("pointermove", (ev) => {
+        const pt = position(ev);
+        if (!drag) {
+          if (ev.pointerType === "mouse")
+            scene.style.cursor = cards.hit(pt.x, pt.y) ? "pointer" : "grab";
+          return;
+        }
+        if (drag.id !== ev.pointerId) return;
+        if (!drag.moved && Math.hypot(pt.x - drag.x, pt.y - drag.y) > 5) drag.moved = true;
+        const now = performance.now(),
+          dx = pt.x - drag.lastX;
+        if (drag.moved) {
+          finishIntro();
+          const rad = (dx * 4.4) / Math.max(260, layout.height);
+          rotation += rad;
+          spin = Math.max(-2, Math.min(2, rad / Math.max(0.016, (now - drag.at) / 1000)));
+        }
+        drag.lastX = pt.x;
+        drag.at = now;
+      });
+      function release(ev) {
+        if (!drag || drag.id !== ev.pointerId) return;
+        const pt = position(ev);
+        const tap = ev.type === "pointerup" && !drag.moved &&
+          Math.hypot(pt.x - drag.x, pt.y - drag.y) <= 5;
+        pendingPhoto = tap ? drag.photo : null;
+        if (performance.now() - drag.at > 90 || ev.type !== "pointerup") spin = 0;
+        drag = null;
+        scene.style.cursor = pendingPhoto ? "pointer" : "grab";
+        if (scene.hasPointerCapture(ev.pointerId)) scene.releasePointerCapture(ev.pointerId);
+        frozenRotationUntil = performance.now() + 800;
+      }
+      scene.addEventListener("pointerup", release);
+      scene.addEventListener("pointercancel", release);
+      scene.addEventListener("lostpointercapture", release);
+      // Opening on pointerup lets the same touch's click land inside the new dialog.
+      scene.addEventListener("click", () => {
+        const photo = pendingPhoto;
+        pendingPhoto = null;
+        if (photo) showPhoto(cards.items.indexOf(photo));
+      });
+      el("upload").onclick = () => el("files").click();
+      function readPhoto(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file),
+            img = new Image();
+          img.onload = () => {
+            try {
+              const ratio = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+              const c = document.createElement("canvas");
+              c.width = Math.max(1, Math.round(img.naturalWidth * ratio));
+              c.height = Math.max(1, Math.round(img.naturalHeight * ratio));
+              c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+              resolve(c);
+            } catch (e) {
+              reject(e);
+            } finally {
+              URL.revokeObjectURL(url);
+            }
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error("图片无法解码"));
+          };
+          img.src = url;
+        });
+      }
+      el("files").onchange = async (ev) => {
+        const files = Array.from(ev.target.files);
+        ev.target.value = "";
+        if (!files.length) return;
+        let added = 0;
+        for (const f of files) {
+          try {
+            const img = await readPhoto(f);
+            cards.add(img, f.name.replace(/\.[^.]+$/, ""));
+            added++;
+          } catch {}
+        }
+        refreshCount();
+        say(
+          added
+            ? "已为本次打开添加 " +
+                added +
+                " 张照片" +
+                (added < files.length ? "，部分文件未能读取" : "")
+            : "未能读取图片，请选择 JPG、PNG 或 WebP 照片",
+        );
+        if (added) {
+          current = cards.items.length - added;
+          gatherOrScatter(true);
+        }
+      };
+      let swipeStart = null;
+      el("preview").addEventListener(
+        "touchstart",
+        (e) => {
+          const p = e.changedTouches[0];
+          swipeStart = { x: p.clientX, y: p.clientY };
+        },
+        { passive: true },
+      );
+      el("preview").addEventListener(
+        "touchend",
+        (e) => {
+          const p = e.changedTouches[0];
+          if (
+            swipeStart &&
+            Math.abs(p.clientX - swipeStart.x) > 40 &&
+            Math.abs(p.clientY - swipeStart.y) < 45
+          )
+            showPhoto(current + (p.clientX < swipeStart.x ? 1 : -1));
+          swipeStart = null;
+        },
+        { passive: true },
+      );
+      function pointedPhoto() {
+        if (!handPoint) return current;
+        for (let r = 0; r <= 64; r += 8) {
+          const samples = r ? 12 : 1;
+          for (let i = 0; i < samples; i++) {
+            const a = (i * 2 * Math.PI) / samples,
+              item = cards.hit(handPoint.x + r * Math.cos(a), handPoint.y + r * Math.sin(a));
+            if (item) return cards.items.indexOf(item);
+          }
+        }
+        return current;
+      }
+      const hands = createGestureControl({
+        video: el("webcam"),
+        onStatus(mode, message) {
+          const active = mode === "on",
+            pending = mode === "loading";
+          el("camera").hidden = !active;
+          el("gesture").setAttribute("aria-pressed", String(active));
+          el("gesture").querySelector("span").textContent = active
+            ? "关闭手势"
+            : pending
+              ? "取消加载"
+              : "开启手势";
+          say(message, pending ? 0 : mode === "error" ? 6200 : 2300);
+        },
+        onFrame(points) {
+          if (!points) {
+            handPoint = null;
+            return;
+          }
+          const p = points[8],
+            x = (1 - p.x) * width,
+            y = p.y * height;
+          handPoint = handPoint
+            ? { x: handPoint.x * 0.35 + x * 0.65, y: handPoint.y * 0.35 + y * 0.65 }
+            : { x, y };
+        },
+        onPose(pose) {
+          if (pose === "tree" || pose === "spread") {
+            if (memory.open) memory.close();
+            if (wish.open) wish.close();
+            gatherOrScatter(pose === "spread");
+          } else if (pose === "photo") {
+            showPhoto(memory.open ? current + 1 : pointedPhoto());
+          } else if (pose === "wish") {
+            if (wish.open) wish.close();
+            else showWish();
+          }
+        },
+        onTurn(delta) {
+          if (!memory.open && !wish.open) {
+            finishIntro();
+            rotation += delta;
+            frozenRotationUntil = performance.now() + 500;
+          }
+        },
+      });
+      el("gesture").onclick = () => hands.toggle();
+      el("full").hidden = !document.fullscreenEnabled;
+      el("full").onclick = async () => {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await app.requestFullscreen();
+        } catch {
+          say("此浏览器暂时无法进入全屏");
+        }
+      };
+      document.addEventListener("fullscreenchange", () => {
+        const name = document.fullscreenElement ? "退出全屏" : "全屏";
+        el("full").setAttribute("aria-label", name);
+        el("full").title = name;
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          cancelAnimationFrame(frameId);
+          frameId = 0;
+          last = 0;
+        } else if (!frameId) frameId = requestAnimationFrame(render);
+      });
+      window.addEventListener("resize", compose);
+      refreshCount();
+      compose();
+    </script>
+  </body>
+</html>
