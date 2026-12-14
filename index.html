@@ -2076,7 +2076,7 @@ function createRoseTree() {
   const count=51200;
   const array=()=>new Float32Array(count);
   const X=array(),Y=array(),Z=array(),power=array(),co=array(),si=array(),drift=array();
-  const cloudR=array(),cloudY=array(),cloudA=array();
+  const cloudR=array(),cloudY=array(),cloudA=array(),arrival=array();
   for(let i=0;i<count;i++) {
     const b=arms[(rnd()*arms.length)|0];
     const hem=i%8===0, edge=i%9<3, interior=i%9===8;
@@ -2097,6 +2097,10 @@ function createRoseTree() {
     cloudR[i]=sqrt(rnd());
     cloudY[i]=normal();
     cloudA[i]=(i%3)*TAU/3+cloudR[i]*5.6+normal()*.39;
+    // The crown settles last. Neighbouring tips catch the light at slightly
+    // different times so the growing edge follows the boughs.
+    const height=clamp((520-Y[i])/458);
+    arrival[i]=5.29+1.9*height+.105*sin(3*a+height*9)+.1*cloudY[i]+.13*(v-.6);
   }
   const field=canvas(1,1), blur=canvas(1,1), veil=canvas(1,1);
   const ink=field.getContext("2d"),soft=blur.getContext("2d"),misty=veil.getContext("2d");
@@ -2128,12 +2132,10 @@ function createRoseTree() {
     const n=Math.floor(count*[1,.91,.76,.62][quality]);
     const wind=rotation-.37, c=cos(wind), d=sin(wind);
     const gain=pow(k,1.78)*count/n;
-    const unfurl=ease((age-2.48)/.58), gather=ease((age-3.53)/1.49);
-    const grow=clamp((age-5.05)/2.01), line=565-550*grow;
-    const discRadius=(21+244*unfurl)*(1-.84*gather);
-    const discY=313+127*unfurl-110*gather-57*ease((age-3.06)/1.95);
-    const pull=ease((age-4.47)/.74);
-    const discLight=unfurl*(.68-.36*ease((age-2.97)/.55))*(1-ease((age-4.42)/1.3));
+    const unfurl=ease((age-2.48)/.58), gather=ease((age-3.53)/1.36);
+    const discRadius=(21+244*unfurl)*(1-.66*gather);
+    const discY=313+127*unfurl-58*gather+106*ease((age-4.04)/1.02);
+    const discLight=unfurl*(.68-.36*ease((age-2.97)/.55))*(1-ease((age-4.26)/1.16));
     if(discLight>0){
       const d=discRadius*2.7;
       g.globalAlpha=discLight*1.36;
@@ -2150,23 +2152,28 @@ function createRoseTree() {
       const a=co[i],b=si[i];
       const x=X[i]*c-Z[i]*d,z=X[i]*d+Z[i]*c;
       const sway=a*pointS+b*pointC;
-      const forming=ease((Y[i]-line+56)/78);
       const gap=drift[i]*spread;
       let px=x*(1-.32*spread)+gap*a+sway*1.15;
       let py=Y[i]+z*.145+gap*b*.72+(b*pointS-a*pointC)*1.24;
       const depth=z/(Y[i]*.39+8);
       let value=power[i]*(1.04+.94*depth+.32*depth*depth)*(.88+.48*(a*flickerC[i%7]+b*flickerS[i%7]))*(1-spread*.6);
-      if(forming<1){
-        if(pull<1){
-          const r=cloudR[i]*discRadius;
-          const f=cloudA[i]+spin-twirl*cloudR[i]*.7;
-          const xx=cos(f)*r, yy=discY+sin(f)*r*.23+cloudY[i]*(11+26*gather);
-          px=xx+(px-xx)*pull;
-          py=yy+(py-yy)*pull;
-        } else if(!forming && !discLight) continue;
-        const reach=1-forming;
-        px+=a*reach*41*pull;py+=reach*(25*b+14)*pull;
-        value=value*forming*(1+reach*2.7)+power[i]*discLight*(1-.77*gather)*reach;
+      if(age<arrival[i]){
+        // Lift the very same stars out of the cloud, then let each one
+        // settle into its final 3D position along a gently bowed path.
+        const flight=.76+.0018*drift[i]+.00068*(520-Y[i]);
+        const u=ease(1+(age-arrival[i])/flight);
+        if(!u && !discLight) continue;
+        const r=cloudR[i]*discRadius;
+        const f=cloudA[i]+spin-twirl*cloudR[i]*.7+gather*(a*1.9+b);
+        const xx=cos(f)*r, yy=discY+sin(f)*r*.23+cloudY[i]*(11+19*gather);
+        const arc=4*u*(1-u);
+        px=xx+(px-xx)*u+arc*(a*(28+drift[i]*.26)+sway*21);
+        py=yy+(py-yy)*u-arc*(72+b*39);
+        value=value*u*(.43+.57*u+.16*arc)+power[i]*discLight*(1-.75*gather)*(1-u);
+        if(arc>0 && i%97===0) {
+          const glint=cloudR[i]**3;
+          flare(g,px,py,5+glint*10,arc*(.49+.24*sway));
+        }
       }
       const fx=(300+px)*k,fy=py*k;
       if(fx<1||fy<1||fx>=size-2||fy>=size-2) continue;
@@ -2193,19 +2200,20 @@ function createRoseTree() {
     g.drawImage(blur,-300,0,600,600);
     g.globalAlpha=1;
     g.drawImage(field,-300,0,600,600);
-    if(age<5) return;
+    if(age<4.5) return;
     // Brighter particles carry a short spray along the direction of the needles.
     g.lineCap="round";
     g.strokeStyle="#ffe5f0";
     for(let i=0;i<count;i+=23){
-      if(Y[i]<line)continue;
+      const settled=ease((age-arrival[i]+.11)/.22);
+      if(!settled) continue;
       const x=X[i]*c-Z[i]*d, z=X[i]*d+Z[i]*c;
       if(z<0 && i%3) continue;
       const a=co[i], b=si[i], gap=drift[i]*spread;
       const px=x*(1-.32*spread)+gap*a+1.15*(a*pointS+b*pointC);
       const py=Y[i]+z*.145+gap*b*.72+1.24*(b*pointS-a*pointC);
       const shine=pow(.5+.5*(a*flickerC[i%7]+b*flickerS[i%7]),4);
-      const alpha=(.39+.60*shine)*(1-.73*spread);
+      const alpha=settled*(.39+.60*shine)*(1-.73*spread);
       if(i%5===0){
         flare(g,px,py,4+shine*(i%4?7:15),alpha);
       }else{
@@ -2332,19 +2340,6 @@ function createRoseTree() {
       }
     }
   }
-  function lattice(g,age,t) {
-    const v=ease((age-4.38)/.61)*(1-ease((age-5.17)/1.85));
-    if(!v) return;
-    g.strokeStyle="#ffa7c9";
-    g.lineWidth=.83;
-    g.beginPath();
-    for(let i=0;i<1420;i++){
-      const u=i/1420, a=u*TAU*28+t*2.75;
-      const r=2+204*u;
-      g.lineTo(cos(a)*r,61+456*u+r*.12*sin(a));
-    }
-    g.globalAlpha=.4*v;g.stroke();
-  }
   function draw(g,w,h,t,s,rot,L,age,quality) {
     g.save();
     const scale=L.height/600;
@@ -2364,7 +2359,6 @@ function createRoseTree() {
     g.drawImage(pearl,-119,539,238,55);
     g.globalAlpha=1;
     launch(g,age);
-    lattice(g,age,t);
     canopy(g,min(1.67,max(.91,scale*g.canvas.width/w)),quality,t,age,rot,s);
     ribbonLight(g,t,rot,s,age);
     heart(g,age,t,s);
@@ -3218,7 +3212,7 @@ function createGestureControl({ video, onStatus, onPose, onTurn, onFrame }) {
           const c = document.createElement("canvas");
           c.width = 480;
           c.height = 320;
-          const g = c.getContext("2d");
+          const g = c.getContext("2d", { willReadFrequently: true });
           let seed = 2001 + i * 71;
           const r = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
           function poly(pts, clr) {
@@ -3643,10 +3637,8 @@ function createGestureControl({ video, onStatus, onPose, onTurn, onFrame }) {
       const scene = el("scene"),
         app = el("app"),
         ctx = scene.getContext("2d", { alpha: false });
-      let tree = null;
-      const crystal = createCrystalTree(),
-        cards = createMemoryCards(),
-        night = createNightSky();
+      const cards = createMemoryCards();
+      let tree = null, crystal = createCrystalTree(), night = createNightSky();
       const memory = el("memory"),
         wish = el("wish");
       const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -3814,6 +3806,7 @@ function createGestureControl({ video, onStatus, onPose, onTurn, onFrame }) {
       let lastPaint = null;
       function render(now) {
         frameId = 0;
+        if (ctx.isContextLost?.()) return;
         const elapsed = (now - (last || now)) / 1000;
         const dt = Math.min(0.05, elapsed);
         last = now;
@@ -4098,7 +4091,7 @@ function createGestureControl({ video, onStatus, onPose, onTurn, onFrame }) {
               const c = document.createElement("canvas");
               c.width = Math.max(1, Math.round(img.naturalWidth * ratio));
               c.height = Math.max(1, Math.round(img.naturalHeight * ratio));
-              c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+              c.getContext("2d", { willReadFrequently: true }).drawImage(img, 0, 0, c.width, c.height);
               resolve(c);
             } catch (e) {
               reject(e);
@@ -4248,6 +4241,17 @@ function createGestureControl({ video, onStatus, onPose, onTurn, onFrame }) {
           frameId = 0;
           last = 0;
         } else if (!frameId) frameId = requestAnimationFrame(render);
+      });
+      // A graphics reset clears the canvas scale and any cached sprites.
+      // Keep the animation clock and the visitor's album intact.
+      scene.addEventListener("contextrestored", () => {
+        last = 0;
+        night = createNightSky();
+        crystal = createCrystalTree();
+        if (rose) rose = createRoseTree();
+        tree = null;
+        compose(true);
+        if (memory.open) showPhoto(current);
       });
       window.addEventListener("resize", resizeScene);
       if ("ResizeObserver" in window) new ResizeObserver(resizeScene).observe(app);
