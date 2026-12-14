@@ -395,7 +395,7 @@
         border: 1px solid #dbc394;
         box-shadow: 0 18px 75px #0007;
         color: #263b30;
-        max-height: calc(100dvh - 92px);
+        max-height: calc(100dvh - 112px);
         overflow: auto;
       }
       .print canvas {
@@ -404,12 +404,14 @@
         width: 100%;
         height: auto;
         object-fit: contain;
-        max-height: 55dvh;
+        max-height: min(70dvh, calc(100dvh - 176px));
         max-width: 100%;
-        aspect-ratio: 3/2;
+        margin: 0 auto;
+        border-radius: 2px;
       }
       #memory {
-        width: min(590px, 88vw);
+        width: min(640px, 92vw, calc(var(--photo-ratio, 1.5) * min(70dvh, 100dvh - 176px) + 24px));
+        min-width: min(220px, 86vw);
       }
       .memory-foot {
         justify-content: space-between;
@@ -664,6 +666,54 @@
           padding: 0 9px;
         }
       }
+      #app.clean > :not(#scene) {display: none !important}
+      #app.clean #scene {outline: none}
+      #memory .close {background: rgba(6, 16, 32, .78); border-color: #ffffff70}
+      #memory .memory-foot h2 {
+        font-size: clamp(15px, 3.7vw, 20px);
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #memory .print {padding: 9px}
+      #memory .memory-foot {padding: 10px 2px 2px}
+      @media (max-width: 405px) {
+        .brand-en {display: none}
+        .tools {gap: 5px}
+      }
+      @media (max-width: 347px) {
+        header {left: 10px; right: 10px; gap: 3px}
+        .brand {gap: 4px}
+        .brand-mark {width: 21px; height: 21px}
+        .tool {padding: 0 6px; gap: 4px}
+        .tools {gap: 4px}
+      }
+      @media (max-width: 310px) {
+        .brand-mark {display: none}
+        .nav {padding: 0 5px; gap: 4px; font-size: 11px}
+        header {left: 7px; right: 7px}
+        .brand-name {letter-spacing: .04em}
+        .tool.icon {width: 31px}
+      }
+      @media (max-height: 500px) {
+        #memory .pager {margin-top: 6px}
+        #memory .print {padding: 6px; max-height: calc(100dvh - 84px)}
+        #memory .memory-foot {padding: 5px 0 0}
+        #memory .print canvas {max-height: calc(100dvh - 129px)}
+        #memory {width: min(74vw, calc(var(--photo-ratio, 1.5) * (100dvh - 129px) + 14px))}
+      }
+      @media (max-height: 500px) and (max-width: 640px) {
+        .nav {padding: 0 8px; gap: 5px}
+        footer {left: 10px; right: 10px; bottom: 16px}
+        footer .edit {font-size: 11px; gap: 3px}
+        .hero p {display: none}
+      }
+      @media (max-height: 500px) and (max-width: 530px) {
+        footer .edit {font-size: 0; gap: 0; padding: 5px}
+        footer .edit svg {width: 19px; height: 19px}
+        footer {bottom: 15px}
+      }
       @media (prefers-reduced-motion: reduce) {
         *,
         *:before,
@@ -676,12 +726,11 @@
     <meta property="og:title" content="icetree" />
     <meta property="og:description" content="一个互动式圣诞树网页，支持通过手势旋转、查看照片和祝福，营造温馨的冬日节日氛围。" />
     <meta property="og:site_name" content="icetree" />
-    <meta property="og:url" content="https://wangzihe0326.github.io/icetree/" />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://wangzihe0326.github.io/icetree/preview.jpg" />
+    <meta property="og:image" content="https://icetree.onrender.com/preview.jpg" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="720" />
-    <meta name="twitter:image" content="https://wangzihe0326.github.io/icetree/preview.jpg" />
+    <meta name="twitter:image" content="https://icetree.onrender.com/preview.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <style>
 body {
@@ -802,6 +851,9 @@ button:focus-visible, [tabindex]:focus-visible {outline-color: var(--accent)}
           <rect x="2" y="6" width="14" height="12" rx="3" />
           <path d="m16 10 5-3v10l-5-3z" />
         </symbol>
+        <symbol id="hideIcon" viewBox="0 0 24 24">
+          <path d="M3 3l18 18m-11-16c5.5-1 9.4 3 12 7a20 20 0 0 1-3.6 4.4M6.5 6.5A19 19 0 0 0 2 12c3 5 8 9 15 5M9.7 9.7a3.25 3.25 0 0 0 4.6 4.6" />
+        </symbol>
         <symbol id="expand" viewBox="0 0 24 24">
           <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" />
         </symbol>
@@ -845,6 +897,8 @@ button:focus-visible, [tabindex]:focus-visible {outline-color: var(--accent)}
         <div class="tools">
           <button id="replay" class="tool icon" aria-label="重播圣诞树诞生动画" title="重播圣诞树诞生动画">
             <svg><use href="#replayIcon" /></svg></button
+          ><button id="clean" class="tool icon" aria-pressed="false" aria-label="纯净模式，轻点画面退出" title="纯净模式 · 轻点画面或按 Esc 退出">
+            <svg><use href="#hideIcon" /></svg></button
           ><button id="full" class="tool icon" aria-label="全屏" title="全屏">
             <svg><use href="#expand" /></svg></button
           ><button id="gesture" class="tool" aria-pressed="false">
@@ -873,7 +927,7 @@ button:focus-visible, [tabindex]:focus-visible {outline-color: var(--accent)}
       </div>
       <footer>
         <span class="count" id="count"></span
-        ><button class="edit" id="upload">
+        ><button class="edit" id="upload" aria-label="添加自己的照片">
           <svg><use href="#plus" /></svg>添加自己的照片
         </button>
       </footer>
@@ -917,11 +971,34 @@ button:focus-visible, [tabindex]:focus-visible {outline-color: var(--accent)}
       </dialog>
     </main>
     <script>
-// The landscape, reflection and fine rays are baked once per viewport. Only the
-// two curtains of light and the sparse, nearby snow move from frame to frame.
+// Keep the detailed landscape and ray masks independent of the tree palette.
+// The curtains and their rippled reflection move more slowly than the snow.
 function createNightSky() {
-  const sky = document.createElement("canvas");
-  const curtains = [document.createElement("canvas"), document.createElement("canvas")];
+  const canvas = () => document.createElement("canvas");
+  const sky = canvas(), lights = canvas(), lake = canvas();
+  const curtains = [0, 1].map(() => ({ mask: canvas(), color: canvas() }));
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  let baked = null, lightAt = -Infinity, lakeAt = -Infinity;
+  // Each row runs from the far left to the far right. The second row is the
+  // higher, fainter sheet that shows through the folds of the lower curtain.
+  const stops = [0, .115, .21, .39, .61, .72, .79, .87, 1];
+  const palettes = {
+    blue: [
+      [0x344db1,0x2bb890,0x368b99,0x3c458b,0x2d4b94,0x1c8398,0x1ab891,0x227b9b,0x5142ab],
+      [0x2b739f,0x794896,0xa728b4,0x463e9a,0x2c659c,0x388aa5,0x8842aa,0xb329c0,0x3c5ea3],
+    ],
+    pink: [
+      [0x7042ac,0xcc5784,0x9c4999,0x543993,0x663990,0x9a3b9c,0xd45e83,0xaa438a,0x6342b3],
+      [0x94429c,0x5458b0,0x8557c1,0x46368d,0x383f9a,0x5c59b3,0x9049b3,0xc5527c,0x5655ac],
+    ],
+    green: [
+      [0x338f93,0x41ae78,0x24888e,0x2e578d,0x18668a,0x229786,0x47b96f,0x289b7a,0x244d9d],
+      [0x20849a,0x54768f,0xb27a41,0x3d6275,0x337695,0x3378a4,0x688366,0xbb8240,0x348787],
+    ],
+  };
+  let palette = "blue", blendAt = -Infinity;
+  const colors = palettes.blue.map(row => row.slice());
+  let previous = colors;
   let seed = 921237;
   const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const dust = Array.from({ length: 115 }, () => ({
@@ -950,12 +1027,12 @@ function createNightSky() {
     g.restore();
   }
 
-  // Each ray has a bright lower rim, a much longer diffuse tail overhead,
-  // and an occasional narrow shaft. The second curtain passes behind the first.
-  function paintCurtain(canvas, back, w, h) {
-    const width = canvas.width = Math.min(1820, Math.ceil(w * 1.6));
-    const height = canvas.height = Math.min(580, Math.ceil(h * 0.62));
-    const g = canvas.getContext("2d"), img = g.createImageData(width, height);
+  // Bake only brightness into alpha. Tinting a new theme then takes a gradient
+  // fill and one mask operation instead of recalculating every ray.
+  function paintCurtain({mask, color}, back, w, h) {
+    const width = color.width = mask.width = Math.min(1650, Math.ceil(w * 1.55));
+    const height = color.height = mask.height = Math.min(390, Math.ceil(h * 0.45));
+    const g = mask.getContext("2d"), img = g.createImageData(width, height);
     const px = img.data, portrait = w / h < 0.86;
     for (let col = 0; col < width; col++) {
       const x = col / width * 1.16 - 0.08;
@@ -969,17 +1046,12 @@ function createNightSky() {
         + bend * (portrait ? 0.67 : 1) - (back ? 0.093 : 0) + (portrait ? 0.038 : 0);
       const fade = bell((u - (left ? 0.092 : 0.148)) / ((left ? 0.225 : 0.153) + (portrait ? 0.049 : 0)))
         * Math.min(1, (0.5 - u) * 6);
-      const green = left ? bell((x - 0.056) * 6.4) : bell((u - 0.178) * 8.8);
       const a = left ? (back ? 0.49 : 0.66) : (back ? 0.88 : 0.89);
       const interlace = 0.85 + 0.17 * wave(phase * 1.3) + 0.06 * wave(phase * 5.5);
       const filament = 0.125 * wave(phase * 8) + 0.10 * wave(phase * 17)
         + 0.06 * wave(phase * 42) + 0.4 * Math.max(0, wave(phase * 4.2) - 0.58);
       const length = (0.106 + 0.041 * wave(phase * 0.62)) * (back ? 1.25 : 1);
       const base = (left ? 0.014 : 0.019) * (1.23 + 0.42 * wave(phase * 1.71));
-      const magenta = back ? bell((u - 0.13) * 7.4) : 0;
-      const r = (left ? 47 : 28) - 11 * green + 113 * magenta;
-      const b = 105 - 14 * green + 22 * magenta;
-      const c = (left ? 48 : 64) + 91 * green - 119 * magenta;
       for (let row = 0; row < height; row++) {
         const dy = edge - (0.58 * row / height - 0.06);
         if (dy < -0.115) break;
@@ -988,31 +1060,80 @@ function createNightSky() {
         const veil = bell(dy / (dy > 0 ? 0.19 : 0.06));
         const intensity = fade * a * (interlace * (0.16 * veil + 0.39 * rim + 0.53 * tail)
           + filament * Math.min(1, Math.max(0, dy * 19 + 0.36)) * bell(dy / 0.16));
-        const p = (row * width + col) * 4;
-        px[p] = intensity * (r + 29 * Math.max(dy, 0) * 5);
-        px[p + 1] = intensity * c;
-        px[p + 2] = intensity * (b + 18 * rim);
-        px[p + 3] = 255;
+        px[(row * width + col) * 4 + 3] = intensity * 210;
       }
     }
     g.putImageData(img, 0, 0);
   }
-  function northernLights(g, w, h, t) {
-    g.save();
+  function tint(t, theme) {
+    if (theme !== palette) {
+      previous = colors.map(row => row.slice());
+      palette = theme;
+      blendAt = t;
+    }
+    const v = reduce.matches ? 1 : Math.min(1, Math.max(0, (t - blendAt) / 0.84));
+    const f = v * v * (3 - 2 * v);
+    for (let j = 0; j < curtains.length; ++j) {
+      const {mask, color} = curtains[j];
+      const g = color.getContext("2d");
+      const gradient = g.createLinearGradient(0, 0, color.width, 0);
+      for (let k = 0; k < stops.length; ++k) {
+        const a = previous[j][k], b = palettes[palette][j][k];
+        let rgb = 0;
+        for (let shift = 0; shift <= 16; shift += 8) {
+          const first = (a >> shift) & 255, second = (b >> shift) & 255;
+          rgb |= Math.round(first + (second - first) * f) << shift;
+        }
+        colors[j][k] = rgb;
+        gradient.addColorStop(stops[k], "#" + rgb.toString(16).padStart(6, "0"));
+      }
+      g.globalCompositeOperation = "copy";
+      g.fillStyle = gradient;
+      g.fillRect(0, 0, color.width, color.height);
+      g.globalCompositeOperation = "destination-in";
+      g.drawImage(mask, 0, 0);
+      g.globalCompositeOperation = "source-over";
+    }
+    if (v === 1) blendAt = -Infinity;
+  }
+  function northernLights(w, h, t, theme) {
+    const changing = palette !== theme || blendAt !== -Infinity;
+    if (palette === theme && t >= lightAt && t - lightAt < 1/30 &&
+        (!reduce.matches || !changing)) return;
+    if (changing || lightAt === -Infinity) tint(t, theme);
+    const g = lights.getContext("2d");
+    g.setTransform(lights.width/w, 0, 0, lights.height/(h*.5), 0, 0);
+    g.clearRect(0, 0, w, h*.5);
     g.globalCompositeOperation = "lighter";
-    for (let i = 0; i < 2; i++) {
-      const p = (i ? -0.15 : 0.19) * t + i * 2;
-      const dx = 0.026 * Math.sin(p);
-      const dy = 0.014 * Math.sin(p * 1.39);
+    // An elevated echo of the front curtain drifts more slowly than both
+    // sheets. Their different heights and shear expose moving bands of rays.
+    for (let i = 2; i >= 0; i--) {
+      const p = (i === 2 ? 0.104 : i ? -0.21 : 0.25) * t + i * 2;
+      const dx = 0.028 * Math.sin(p) + 0.007 * Math.cos(2.3 * p);
+      const dy = 0.016 * Math.sin(p * 1.39) - (i === 2 ? .084 : 0);
       g.save();
       g.translate(w * (0.5 + dx), h * (0.19 + dy));
-      const slant = (-0.14 + 0.065 * Math.sin(p * 1.72)) * Math.min(1, 0.68 * w / h);
-      g.transform(1, 0.022 * Math.cos(p) * h / w, slant, 1 + 0.085 * Math.cos(p * 1.32), 0, 0);
-      g.globalAlpha = 0.91 + 0.085 * Math.sin(p * 1.67);
-      g.drawImage(curtains[i], -w * 0.58, -h * 0.25, w * 1.16, h * 0.58);
+      const slant = (-0.11 + 0.092 * Math.sin(p * 1.72)) * Math.min(1, 0.64 * w / h);
+      g.transform(1.035 + .026 * Math.sin(1.25*p), 0.036 * Math.cos(p) * h / w,
+        slant, 1 + 0.107 * Math.cos(p * 1.32), 0, 0);
+      g.globalAlpha = i === 2 ? .16 + .07*Math.cos(p*2.9) : 0.87 + 0.108 * Math.sin(p * 1.67);
+      g.drawImage(curtains[i % 2].color, -w * 0.58, -h * 0.25, w * 1.16, h * 0.58);
       g.restore();
     }
-    g.restore();
+    lightAt = t;
+    const settled = changing && blendAt === -Infinity;
+    if (!settled && t >= lakeAt && t - lakeAt < (changing ? .085 : .19)) return;
+    const water = lake.getContext("2d"), W = lake.width, H = lake.height;
+    water.clearRect(0, 0, W, H);
+    for (let i = 0; i < H; i++) {
+      const u = i/H;
+      const x = wave(i*.58 + t*.32) * W * .021;
+      const y = (1-u)*lights.height + wave(i*.31 + t*.45) * H * .085;
+      water.globalAlpha = .28 + .13*wave(i*1.7) + .06*u;
+      water.drawImage(lights, 0, Math.max(0,y), lights.width, lights.height/H+1,
+        x - W*.044, i, W*1.088, 1);
+    }
+    lakeAt = t;
   }
 
   function mountains(g, w, h, shore, depth) {
@@ -1056,6 +1177,16 @@ function createNightSky() {
   }
   function bake(w, h, L) {
     if (w < 1 || h < 1) return;
+    const resized = !baked || baked.w !== w || baked.h !== h;
+    if (!resized && L.cx === baked.cx && L.top === baked.top && L.height === baked.height) return;
+    if (resized) {
+      curtains.forEach((c, i) => paintCurtain(c, i, w, h));
+      lights.width = Math.min(1440, Math.ceil(w * 1.35));
+      lights.height = Math.min(420, Math.ceil(h * 0.5));
+      lake.width = Math.min(880, Math.ceil(w));
+      lake.height = Math.min(125, Math.ceil(h * .16));
+      lightAt = lakeAt = -Infinity;
+    }
     sky.width = Math.ceil(w);
     sky.height = Math.ceil(h);
     const g = sky.getContext("2d");
@@ -1084,16 +1215,14 @@ function createNightSky() {
     }
     for (let i = 0; i < 3; i++) mountains(g, w, h, shore, i);
     glow(g, w * 0.42, shore - h * 0.012, w * 0.71, h * 0.033, "#5e7a993e");
-    curtains.forEach((c, i) => paintCurtain(c, i, w, h));
 
     // Squash the reflected sky into the lake, then break it up into short,
     // irregular horizontal ripples. Keep the middle dark below the lights.
-    const reflected = document.createElement("canvas");
+    const reflected = canvas();
     reflected.width = w;
     reflected.height = shore;
     const water = reflected.getContext("2d");
     water.drawImage(sky, 0, 0);
-    northernLights(water, w, h, 0);
     for (let y = shore; y < h; y++) {
       const u = (y - shore) / (h - shore);
       const jitter = (wave(y * 0.32) * 3 + wave(y * 0.074) * 6 + rnd() * 4) * u;
@@ -1110,6 +1239,8 @@ function createNightSky() {
       g.fillRect(x, y, rnd() * w * (0.01 + r * 0.034), 0.4 + rnd() * 0.76);
     }
     glow(g, L.cx, L.top + L.height, L.height * 0.62, 0.18 * L.height, "#050a19aa");
+    reflected.width = reflected.height = 0;
+    baked = {w, h, cx:L.cx, top:L.top, height:L.height, reflectionHeight:(h-shore)*.5};
   }
 
   function twinkle(g, x, y, size, angle = 0) {
@@ -1141,24 +1272,47 @@ function createNightSky() {
     }
     g.stroke();
   }
-  function draw(g, w, h, t, s, angle, L) {
+  // Pre-blurred snow sprites avoid shadowBlur and a gradient per particle.
+  // Fine flakes are in focus, nearby flakes diffuse into soft disks of light.
+  function snowSprite(near) {
+    const image = canvas();
+    image.width = image.height = 40;
+    const g = image.getContext("2d");
+    const light = g.createRadialGradient(20, 20, 0, 20, 20, 20);
+    light.addColorStop(0, "#f6fbff");
+    light.addColorStop(near ? .26 : .33, near ? "#deedffb5" : "#eff8fff2");
+    light.addColorStop(near ? .61 : .48, near ? "#cfe8ff43" : "#cfe8ff38");
+    light.addColorStop(1, "#badaff00");
+    g.fillStyle = light;
+    g.fillRect(0, 0, 40, 40);
+    return image;
+  }
+  const flakes = [snowSprite(false), snowSprite(true)];
+  function draw(g, w, h, t, s, angle, L, theme = "blue") {
+    if (!baked || w < 1 || h < 1) return;
     g.drawImage(sky, 0, 0, w, h);
-    northernLights(g, w, h, t);
-    const limit = w < 600 ? 65 : dust.length;
+    northernLights(w, h, t, theme);
+    g.save();
+    g.globalCompositeOperation = "lighter";
+    g.drawImage(lights, 0, 0, w, h*.5);
+    const reflectionHeight = baked.reflectionHeight * h / baked.h;
+    g.drawImage(lake, 0, h - reflectionHeight, w, reflectionHeight);
+    g.restore();
+    const limit = w < 600 ? 70 : dust.length;
+    g.save();
+    g.fillStyle = "#dfedff";
     for (let i = 0; i < limit; i++) {
-      const d = dust[i],
-        y = ((d.y * h + t * (2 + d.z * 6)) % (h + 28)) - 14;
-      const x = d.x * w + Math.sin(t * 0.18 + d.phase + y * 0.005) * 6;
-      const r = 0.3 + 1.07 * d.z;
-      g.fillStyle =
-        "rgba(213,229,255," + (0.18 + 0.3 * (0.5 + 0.5 * Math.sin(d.phase + t * 0.38))) + ")";
-      if (i % 13 === 0) twinkle(g, x, y, r * 3.2, 0.17);
-      else {
-        g.beginPath();
-        g.arc(x, y, r, 0, 6.29);
-        g.fill();
-      }
+      const d = dust[i], depth = d.z*d.z, near = d.z > .87;
+      const speed = 3 + 30 * depth + (near ? 11 : 0);
+      const y = ((d.y * (h+36) + t * speed) % (h+36)) - 18;
+      const wind = Math.sin(t*.34 + y*.004) + .57*Math.cos(d.phase + t*(.5+d.z*.25));
+      const x = d.x * w + wind*(5 + depth*16);
+      const r = near ? 5 + (d.z-.87)*38 : 1.1 + depth*3.6;
+      g.globalAlpha = (near ? .24 : .46) * (.78 + .22 * Math.sin(d.phase + t*.73));
+      if (i % 13 === 0 && !near) twinkle(g, x, y, r*1.3, .16 + Math.sin(t*.65+d.phase)*.42);
+      else g.drawImage(flakes[near ? 1 : 0], x-r, y-r, r*2, r*2);
     }
+    g.restore();
     if (s < 0.006) return;
     const extent = Math.min(L.height * (w / h > 1 ? 1.03 : 0.88), w * 0.48),
       originY = L.top + L.height * 0.54;
@@ -1221,9 +1375,26 @@ function createCrystalTree() {
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const normal = () => (random() + random() + random() - 1.5) * 2;
   const colors = {
-    blue: { beam: "#dff6ff", glow: "#82c5ff", light: "#c1e6ff", mid: "#7da9d0", shade: "#3e6e9b" },
-    pink: { beam: "#fff0fa", glow: "#ff79b8", light: "#ffcfe4", mid: "#e491b3", shade: "#a54a79" },
+    blue: {
+      beam: "#dff6ff", glow: "#82c5ff", light: "#c1e6ff", mid: "#7da9d0", shade: "#3e6e9b",
+      bell: "#ffda96", jewel0: "#eb5457", jewel1: "#ffc55e", jewel2: "#e3efff", rim: "#482237",
+    },
+    pink: {
+      beam: "#fff0fa", glow: "#ff79b8", light: "#ffcfe4", mid: "#e491b3", shade: "#a54a79",
+      bell: "#ffd5e7", jewel0: "#ffc6d8", jewel1: "#ff83b1", jewel2: "#fff1f6", rim: "#963e68",
+    },
   };
+  const tones = Object.keys(colors.blue);
+  function blendHex(a, b, f) {
+    if (f === 0 || a === b) return a;
+    if (f === 1) return b;
+    let hex = "#";
+    for (let i = 1; i <= 5; i += 2) {
+      const v = parseInt(a.slice(i, i+2), 16), w = parseInt(b.slice(i, i+2), 16);
+      hex += Math.round(v + (w-v)*f).toString(16).padStart(2, "0");
+    }
+    return hex;
+  }
   function surface(w, h) {
     const canvas = document.createElement("canvas");
     canvas.width = w;
@@ -1298,7 +1469,7 @@ function createCrystalTree() {
   // Accumulate light at subpixel positions. A shared exposure table keeps
   // individual flecks visible while the dense tips approach pure white.
   for (const [name, palette] of Object.entries(colors)) {
-    const pixels = new Uint8ClampedArray(1024 * 4);
+    const pixels = palette.bytes = new Uint8ClampedArray(1024 * 4);
     palette.lut = new Uint32Array(pixels.buffer);
     const rgb = name === "pink" ? [1, .38, .64] : [.54, .76, 1];
     for (let i = 1; i < 1024; i++) {
@@ -1317,6 +1488,27 @@ function createCrystalTree() {
     halo.addColorStop(1, palette.glow + "00");
     g.fillStyle = halo;
     g.fillRect(0, 0, 64, 64);
+  }
+  // Interpolate a single small lookup table, not a second particle field.
+  const mixed = { lut: new Uint32Array(1024), spark: surface(64, 64), amount: -1 };
+  const mixedPixels = new Uint8ClampedArray(mixed.lut.buffer);
+  function paletteAt(f) {
+    const { blue, pink } = colors;
+    if (f === 0) return blue;
+    if (f === 1) return pink;
+    if (f === mixed.amount) return mixed;
+    mixed.amount = f;
+    for (const key of tones) mixed[key] = blendHex(blue[key], pink[key], f);
+    for (let i = 0; i < mixedPixels.length; i++)
+      mixedPixels[i] = blue.bytes[i] + (pink.bytes[i] - blue.bytes[i]) * f;
+    const g = mixed.spark.getContext("2d");
+    g.clearRect(0, 0, 64, 64);
+    g.globalCompositeOperation = "lighter";
+    g.globalAlpha = 1-f;
+    g.drawImage(blue.spark, 0, 0);
+    g.globalAlpha = f;
+    g.drawImage(pink.spark, 0, 0);
+    return mixed;
   }
   const cloud = surface(1,1), coarse = surface(1,1);
   const cg = cloud.getContext("2d"), soft = coarse.getContext("2d");
@@ -1342,7 +1534,7 @@ function createCrystalTree() {
     previousTop = top;
     energy.fill(0, dirtyTop * size);
     const c = cos(rot), d = sin(rot), edge = size - 2;
-    const gain = (pink ? 2.55 : 1.76) * pow(k, 1.78) * (n / count);
+    const gain = (1.76 + .79*pink) * pow(k, 1.78) * (n / count);
     const ca = cos(t*.77), sa = sin(t*.77), cb = cos(t*.68), sb = sin(t*.68);
     for (let i=0; i<5; i++) {
       ct[i] = cos(t*(1.5+i*.32));
@@ -1373,7 +1565,7 @@ function createCrystalTree() {
     soft.drawImage(cloud,0,0,coarse.width,coarse.height);
     g.save();
     g.globalCompositeOperation = "lighter";
-    g.globalAlpha = pink ? .92 : .46;
+    g.globalAlpha = .46 + .46*pink;
     g.drawImage(coarse,-300,0,600,600);
     g.globalAlpha = 1;
     g.drawImage(cloud,-300,0,600,600);
@@ -1397,7 +1589,7 @@ function createCrystalTree() {
   // The leading star follows this exact projected helix, including its
   // changing depth. The back of the thread recedes behind the branches.
   function threadPoint(u, angle, s, pink) {
-    const a = 1.57 + angle + TAU * (pink ? 6.75 : 6.15) * u;
+    const a = 1.57 + angle + TAU * (6.15 + .6*pink) * u;
     const r = (1-u) * (268 + 4 * cos(14*u) + s*82) + s*116;
     const z = sin(a);
     return {
@@ -1474,14 +1666,49 @@ function createCrystalTree() {
     }
     g.restore();
   }
+  // Fixed launch vectors keep the burst independent of frame rate and repeatable on replay.
+  const dust = Array.from({length: 100}, (_,i) => {
+    const angle = i * 2.39996 + .16 * normal();
+    const speed = 52 + 130 * random(), depth = random();
+    return {
+      dx: speed * cos(angle), dy: speed * sin(angle) * .74,
+      delay: random() * .14, life: .66 + random() * .49,
+      gravity: 25 + random() * 48, size: .7 + 1.6 * depth * depth,
+      phase: random() * TAU,
+    };
+  });
+  function crownBurst(g,p,age) {
+    const bloom = fade(age/.105) * (1-fade((age-.105)/.68));
+    const width = 145 + 232 * fade(age/.64);
+    g.globalAlpha = .58 * bloom;
+    g.drawImage(p.spark, -width/2, -width*.31, width, width*.62);
+    g.globalAlpha = .78 * bloom;
+    g.drawImage(p.spark, -width*.78, -9, width*1.56, 18);
+    g.fillStyle = p.beam;
+    for (const a of dust) {
+      const u = (age-a.delay)/a.life;
+      if (u <= 0 || u >= 1) continue;
+      const travel = .09 + .91*u*(2-u);
+      const x = a.dx*travel, y = a.dy*travel + a.gravity*u*u;
+      const glint = pow(.5+.5*cos(a.phase + 13*u), 4);
+      const r = a.size * (.64 + .57*glint);
+      g.globalAlpha = fade(u/.09) * (1-fade((u-.36)/.64)) * (.52 + .48*glint);
+      g.drawImage(p.spark, x-5*r, y-5*r, 10*r, 10*r);
+      g.fillRect(x-r*.5, y-r*.5, r, r);
+      if (r > 1.6 && glint > .72) {
+        g.fillRect(x-.45, y-2.7*r, .9, 5.4*r);
+        g.fillRect(x-2*r, y-.45, 4*r, .9);
+      }
+    }
+  }
   function star(g,p,x,y,t,intro,pink) {
     const flash = Math.exp(-(((intro - crownAt - .17)/.26)**2));
     const high = fade((intro-crownAt+.07)/.55);
     const size = 26 + 6*(1-fade(intro/1.1)) + 2*cos(t*1.6) + 6*flash;
-    const sides = pink ? 5 : 6;
     g.save();
     g.translate(x,y);
     g.globalCompositeOperation = "lighter";
+    if (intro > crownAt && intro < end) crownBurst(g,p,intro-crownAt);
     const halo = size*(6.4+2.4*flash);
     g.globalAlpha = .75+.13*cos(t*1.7);
     g.drawImage(p.spark,-halo/2,-halo/2,halo,halo);
@@ -1500,17 +1727,22 @@ function createCrystalTree() {
     g.globalCompositeOperation = "source-over";
     g.globalAlpha=.94;
     g.rotate(-Math.PI/2 + (1-high)*.29*sin(t*2.1));
-    const points = Array.from({length:sides*2},(_,i)=>{
-      const a=i*Math.PI/sides, r=size*(i%2?.39:1);
+    // Fold the lower sixth point into the five-point star's lower notch.
+    const points = Array.from({length:12},(_,i)=>{
+      const j = i < 6 ? i : i === 6 ? 5 : i-2;
+      const a = Math.PI * ((1-pink)*i/6 + pink*j/5);
+      const r = size * (i%2 ? .39 : i===6 ? 1-.61*pink : 1);
       return [r*cos(a),r*sin(a)];
     });
+    const facets = [p.beam,p.mid,"#ffffff",p.shade,p.light,p.mid];
     for(let i=0;i<points.length;i++) {
+      if (pink === 1 && (i===5 || i===6)) continue;
       g.beginPath();
       g.moveTo(0,0);
       g.lineTo(...points[i]);
       g.lineTo(...points[(i+1)%points.length]);
       g.closePath();
-      g.fillStyle=[p.beam,p.mid,"#ffffff",p.shade,p.light,p.mid][i%6];
+      g.fillStyle = i<7 ? facets[i%6] : blendHex(facets[i%6],facets[(i-2)%6],pink);
       g.fill();
       g.strokeStyle=p.beam;
       g.lineWidth=.68;
@@ -1540,7 +1772,8 @@ function createCrystalTree() {
     g.moveTo(2,10);g.arc(0,10,2,0,Math.PI);
     g.stroke();
   }
-  function decorate(g,p,rot,s,t,light,pink) {
+  function decorate(g,p,rot,s,t,light) {
+    const col = [p.jewel0, p.jewel1, p.jewel2];
     g.save();
     for (let i=0;i<25;i++) {
       const u=sqrt((i+.6)/25), a=i*2.39996+rot+.8, z=sin(a);
@@ -1552,24 +1785,24 @@ function createCrystalTree() {
       g.scale(size,size);
       g.globalAlpha=light*(.66+.34*z);
       g.rotate(.12*cos(a+t));
-      if (i%4===1) bell(g,pink?"#ffd5e7":"#ffda96");
+      if (i%4===1) bell(g,p.bell);
       else {
-        const col=pink?["#ffc6d8","#ff83b1","#fff1f6"]:["#eb5457","#ffc55e","#e3efff"];
         const v=g.createRadialGradient(-2,-2,0,0,0,6.8);
-        v.addColorStop(0,"#ffffff");v.addColorStop(.32,col[i%3]);v.addColorStop(1,pink?"#963e68":"#482237");
+        v.addColorStop(0,"#ffffff");v.addColorStop(.32,col[i%3]);v.addColorStop(1,p.rim);
         g.fillStyle=v; g.beginPath();g.arc(0,0,6.4,0,TAU);g.fill();
       }
       g.restore();
     }
     g.restore();
   }
-  function draw(g,w,h,t,s,rot,L,intro,theme) {
-    const p = colors[theme], pink = theme === "pink";
+  function draw(g,w,h,t,s,rot,L,intro,theme,pinkMix = theme === "pink" ? 1 : 0) {
+    const pink = clamp(pinkMix), p = paletteAt(pink);
     const scale = L.height/600;
     const sx = min(scale, min(L.cx,w-L.cx)/285);
     const progress = clamp((intro-climbAt)/(crownAt-climbAt));
     const light = fade((intro-crownAt-.05)/(end-crownAt-.05));
-    const angle = (rot-.37) * (1+.16*s);
+    // Scatter adds a fixed turn independent of time spent spinning.
+    const angle = rot - .37 + .42*s;
     const lift = -95*sin(Math.PI*fade(intro/1.6));
     const shift = lift * (1-fade(progress*6));
     g.save();
@@ -1586,11 +1819,309 @@ function createCrystalTree() {
     const x = head.x * start + (1-start)*14*sin(4*intro);
     const y = head.y+shift - (1-start)*25;
     star(g,p,x,y,t,intro,pink);
-    if (light>0) decorate(g,p,rot,s,t,light,pink);
+    if (light>0) decorate(g,p,rot,s,t,light);
     g.restore();
     return light;
   }
   return {draw, observeFrame, duration:end};
+}
+
+</script>
+    <script>
+// All user input stays in memory. Only pinned, static MediaPipe files enter Cache Storage.
+function createGestureControl({ video, onStatus, onPose, onTurn, onFrame }) {
+  const root = new URL("./assets/vision/", document.baseURI).href;
+  const bundle = "vision_bundle.js";
+  // Update these alongside the files in assets/vision. A mismatched cache entry is refetched.
+  const assets = {
+    [bundle]: [137735, "40f4123dfcd75cfa58add046919cc6f52fde66f009ff582997c09ba54c6ba27c"],
+    "hand_landmarker.task": [7819105, "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1"],
+    "wasm/vision_wasm_internal.js": [204284, "4a97e2520ba506c680ecd6ba6acfb146888afa0e2746d57f205352bc6ebb82eb"],
+    "wasm/vision_wasm_internal.wasm": [9574032, "f00ec4731faa23b3e714d00e88d4d10e2df5c0a427d3a2b4ae6e3526fdd14ef7"],
+    "wasm/vision_wasm_nosimd_internal.js": [204137, "927def7b465c51b86e4b3060f93646aca4e27121f4b8fc0483786e407ea9cf1f"],
+    "wasm/vision_wasm_nosimd_internal.wasm": [9448638, "3821ea9b1f7fb8c549ef2a064ef5c85750bf375c545a49fd6eea0df44a95f1f4"],
+  };
+  let active = null;
+  let vision = null;
+  let ready = Promise.resolve();
+
+  function check(run) {
+    if (run !== active || document.hidden) throw new DOMException("Cancelled", "AbortError");
+  }
+
+  async function getBytes(run, cache, name, advance = () => {}) {
+    check(run);
+    const [size, hash] = assets[name];
+    const url = root + name;
+    const valid = async bytes => {
+      if (bytes.byteLength !== size) return false;
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      return Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, "0")).join("") === hash;
+    };
+    if (cache) {
+      try {
+        const hit = await cache.match(url);
+        if (hit) {
+          const bytes = new Uint8Array(await hit.arrayBuffer());
+          if (await valid(bytes)) {
+            advance(size);
+            return bytes;
+          }
+          await cache.delete(url);
+        }
+      } catch {
+        // Storage can be disabled, full, or evicted independently of network access.
+      }
+    }
+    check(run);
+    const response = await fetch(url, {signal: run.abort.signal, mode: "same-origin"});
+    if (!response.ok) throw new Error(name);
+    let bytes;
+    if (response.body?.getReader) {
+      bytes = new Uint8Array(size);
+      const reader = response.body.getReader();
+      let offset = 0;
+      while (true) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        bytes.set(value, offset);
+        offset += value.byteLength;
+        advance(value.byteLength);
+      }
+      if (offset !== size) throw new Error(name);
+    } else {
+      bytes = new Uint8Array(await response.arrayBuffer());
+      advance(bytes.byteLength);
+    }
+    if (!(await valid(bytes))) throw new Error(name);
+    check(run);
+    if (cache) {
+      try {
+        await cache.put(url, new Response(bytes));
+      } catch {
+        // Continue from the verified response even when persistent storage is unavailable.
+      }
+    }
+    return bytes;
+  }
+
+  async function loadModel(run) {
+    let cache;
+    try {
+      cache = await caches.open("icetree-gesture-v1");
+    } catch {
+      // Private browsing or a sandboxed frame may not expose Cache Storage.
+    }
+    if (!vision) {
+      const bytes = await getBytes(run, cache, bundle);
+      check(run);
+      const url = URL.createObjectURL(new Blob([bytes], {type: "text/javascript"}));
+      try {
+        vision = await import(url);
+      } catch {
+        // A restrictive script-src policy can reject blob modules.
+        check(run);
+        vision = await import(root + bundle);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+    check(run);
+    const files = await vision.FilesetResolver.forVisionTasks(root + "wasm");
+    const names = [files.wasmLoaderPath.slice(root.length), files.wasmBinaryPath.slice(root.length),
+      "hand_landmarker.task"];
+    const total = names.reduce((sum, name) => sum + assets[name][0], 0);
+    let received = 0, lastPercent = -1, lastUpdate = 0;
+    function progress(count) {
+      received += count;
+      const percent = Math.floor(received / total * 100);
+      const now = performance.now();
+      if (active !== run || percent === lastPercent || (percent < 100 && lastPercent >= 0 && now - lastUpdate < 120)) return;
+      lastPercent = percent;
+      lastUpdate = now;
+      onStatus("loading", "正在加载手势模型 " + percent + "%");
+    }
+    progress(0);
+    const [loader, wasm, modelAssetBuffer] = await Promise.all(
+      names.map(name => getBytes(run, cache, name, progress))
+    );
+    check(run);
+    onStatus("loading", "正在初始化手势识别…");
+    // The Emscripten loader sets window.ModuleFactory. A quick cancel and retry must not
+    // run two copies of that global initializer at once.
+    const request = ready.then(async () => {
+      check(run);
+      const jsURL = URL.createObjectURL(new Blob([loader], {type: "text/javascript"}));
+      const wasmURL = URL.createObjectURL(new Blob([wasm], {type: "application/wasm"}));
+      const options = {
+        baseOptions: {modelAssetBuffer, delegate: "CPU"},
+        runningMode: "VIDEO", numHands: 1, minHandDetectionConfidence: 0.55, minTrackingConfidence: 0.55,
+      };
+      try {
+        return await vision.HandLandmarker.createFromOptions(
+          {wasmLoaderPath: jsURL, wasmBinaryPath: wasmURL}, options
+        );
+      } catch {
+        check(run);
+        return await vision.HandLandmarker.createFromOptions(files, options);
+      } finally {
+        URL.revokeObjectURL(jsURL);
+        URL.revokeObjectURL(wasmURL);
+      }
+    });
+    ready = request.then(() => {}, () => {});
+    return request;
+  }
+
+  function release(run) {
+    active = null;
+    run.abort.abort();
+    clearTimeout(run.timer);
+    cancelAnimationFrame(run.frame);
+    run.stream?.getTracks().forEach(track => track.stop());
+    video.pause();
+    video.srcObject = null;
+    run.model?.close();
+    onFrame?.(null);
+  }
+  function stop() {
+    if (!active) return;
+    release(active);
+    onStatus("off", "手势已关闭");
+  }
+  function fail(run, message) {
+    if (active !== run) return;
+    release(run);
+    onStatus("error", message);
+  }
+  function deadline(run, ms, message) {
+    clearTimeout(run.timer);
+    run.timer = setTimeout(() => fail(run, message), ms);
+  }
+
+  function classify(points) {
+    const d = (a, b) =>
+      Math.hypot(
+        points[a].x - points[b].x,
+        points[a].y - points[b].y,
+        points[a].z - points[b].z,
+      );
+    const palm = Math.max(d(5, 17), d(0, 9) * 0.8, 0.00001);
+    const straight = [8, 12, 16, 20].map(
+      (tip) =>
+        d(tip, 0) > d(tip - 2, 0) * 1.12 && d(tip, tip - 3) > d(tip - 2, tip - 3) * 1.45,
+    );
+    const [index, middle, ring, pinky] = straight;
+    if (d(4, 8) < palm * 0.32 && (middle || ring || pinky)) return "photo";
+    if (index && middle && !ring && !pinky) return "wish";
+    if (straight.every(Boolean)) return "spread";
+    if (straight.every((value) => !value)) return "tree";
+    return "";
+  }
+
+  async function toggle() {
+    if (active) return stop();
+    if (document.hidden) return;
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      onStatus("error", "请在支持摄像头的浏览器中，通过 HTTPS 或 localhost 开启手势");
+      return;
+    }
+    const run = {timer: 0, frame: 0, stream: null, model: null, abort: new AbortController()};
+    active = run;
+    try {
+      // No video capture while downloading or compiling the optional model.
+      onStatus("loading", "正在准备手势组件…");
+      deadline(run, 120000, "手势模型加载超时，请检查网络或使用按钮");
+      const model = await loadModel(run);
+      if (active !== run) {
+        model.close();
+        return;
+      }
+      run.model = model;
+      check(run);
+      onStatus("loading", "请允许使用摄像头");
+      deadline(run, 45000, "摄像头授权超时，可以重试或使用按钮");
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: "user",
+          width: {ideal: 480},
+          height: {ideal: 360},
+          frameRate: {ideal: 20, max: 30},
+        },
+      });
+      if (active !== run) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      run.stream = stream;
+      check(run);
+      stream.getVideoTracks()[0]?.addEventListener("ended",
+        () => fail(run, "摄像头连接已中断，可以重新开启"), {once: true, signal: run.abort.signal});
+      video.muted = true;
+      video.playsInline = true;
+      video.srcObject = stream;
+      await video.play();
+      check(run);
+      clearTimeout(run.timer);
+      onStatus("on", "手势已开启");
+
+      let lastTime = -1,
+        nextRead = 0,
+        candidate = "",
+        since = 0,
+        held = "";
+      let previousX = null;
+      function frame(now) {
+        if (active !== run) return;
+        if (now >= nextRead && video.readyState >= 2 && video.currentTime !== lastTime) {
+          nextRead = now + 85;
+          lastTime = video.currentTime;
+          try {
+            const result = model.detectForVideo(video, now);
+            const points = result.landmarks?.[0];
+            onFrame?.(points || null);
+            const pose = points ? classify(result.worldLandmarks?.[0] || points) : "";
+            if (pose !== candidate) {
+              candidate = pose;
+              since = now;
+            }
+            if (now - since >= (pose ? 220 : 350) && pose !== held) {
+              held = pose;
+              if (held) onPose(held);
+            }
+            if (points && pose === "spread" && held === "spread") {
+              const x = (points[0].x + points[9].x) / 2;
+              if (previousX !== null) {
+                const dx = previousX - x;
+                if (Math.abs(dx) > 0.006 && Math.abs(dx) < 0.18) onTurn?.(dx * 3.4);
+              }
+              previousX = x;
+            } else previousX = null;
+          } catch {
+            fail(run, "手势识别已中断，可以重试或使用按钮");
+            return;
+          }
+        }
+        if (active === run) run.frame = requestAnimationFrame(frame);
+      }
+      run.frame = requestAnimationFrame(frame);
+    } catch (error) {
+      if (active !== run) return;
+      if (document.hidden) return stop();
+      const message = !run.model
+        ? "手势模型未能加载，请检查网络或使用按钮"
+        : error.name === "NotAllowedError"
+          ? "摄像头未获授权，仍可使用按钮互动"
+          : error.name === "NotFoundError"
+            ? "未检测到摄像头，仍可使用按钮互动"
+            : "摄像头无法启动，请检查设备或使用按钮";
+      fail(run, message);
+    }
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
+  window.addEventListener("pagehide", stop);
+  return {toggle, stop};
 }
 
 </script>
@@ -2342,84 +2873,122 @@ function createCrystalTree() {
             rect(r() * 480, r() * 320, r() * 2 + 1, 1, r() > 0.5 ? "#fdf0d710" : "#1b242517");
           return c;
         }
-        function add(image, title) {
-          const obj = { image, title };
+        function add(image, title, file = null) {
+          const obj = { image, title, file };
           items.push(obj);
+          if (items.length > 15) delete items[items.length - 16].lens;
           return obj;
         }
         names.forEach((name, i) => add(paint(i), name));
-        function draw(g, w, h, t, s, rot, L, theme, alpha) {
+        // Precompute a spherical projection. Reuse the distorted crop every frame.
+        const side = 144, lensMap = new Int32Array(side * side);
+        for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
+          const u = (x + .5) * 2 / side - 1, v = (y + .5) * 2 / side - 1;
+          const d = Math.min(1, u*u + v*v), scale = .81 + .19*d*d;
+          lensMap[y*side+x] = Math.floor((1+v*scale)*side/2)*side + Math.floor((1+u*scale)*side/2);
+        }
+        function glassPhoto(item) {
+          if (item.lens) return item.lens;
+          const c = document.createElement("canvas"), img = item.image;
+          c.width = c.height = side;
+          const b = c.getContext("2d", {willReadFrequently: true});
+          const crop = Math.min(img.width, img.height);
+          b.drawImage(img, (img.width-crop)/2, (img.height-crop)/2, crop, crop, 0, 0, side, side);
+          const pixels = b.getImageData(0, 0, side, side);
+          const dest = new Uint32Array(pixels.data.buffer), src = dest.slice();
+          for (let i=0; i<dest.length; i++) dest[i] = src[lensMap[i]];
+          b.putImageData(pixels, 0, 0);
+          item.lens = c;
+          return c;
+        }
+        function draw(g, w, h, t, s, rot, L, theme, alpha, green = 0, pink = 0) {
           if (alpha < .03) {
             targets = [];
             return;
           }
-          const glass = theme !== "green";
-          const shown = items.slice(-15),
-            H = L.height;
-          targets = shown
-            .map((item, i) => {
-              const row = (i + 0.55) / shown.length,
-                a = i * 2.39996 + rot + t * 0.013;
-              const phi = (i * Math.PI * 2) / shown.length + rot * 0.62 - 0.25,
-                z = Math.cos(a),
-                depth = z * (1 - s) + Math.cos(phi) * s;
-              const reach = Math.min(H * 0.83, Math.min(L.cx, w - L.cx) * 0.86);
-              const x =
-                L.cx + (1 - s) * Math.sin(a) * H * (0.069 + row * 0.24) + s * Math.sin(phi) * reach;
-              const y =
-                L.top +
-                H *
-                  ((1 - s) * (0.235 + row * 0.65 - z * 0.018) +
-                    s * (0.51 - 0.32 * Math.cos(phi) + Math.sin(phi * 3 + 0.5) * 0.045));
-              const full = Math.min(H * (0.093 + z * 0.013 + s * 0.071), w * (0.11 + s * 0.05));
-              const bead = Math.min(full, Math.max(22, H * (.06 + .009 * z)));
-              const width = glass ? bead * (1 - s) + full * s : full;
-              const height = width * (glass ? 1 - .29 * s : .71);
-              return {
-                item,
-                x,
-                y,
-                width,
-                height,
-                radius: glass && s < .99 ? height * .5 * (1 - s) : 0,
-                angle: 0.09 * Math.sin(a) + s * 0.085 * Math.sin(phi),
-                depth,
-              };
-            })
-            .sort((a, b) => a.depth - b.depth);
+          const glass = (1 - green) * (1 - s);
+          const shown = items.slice(-15), H = L.height;
+          const reach = Math.min(H * .77, Math.min(L.cx, w - L.cx) * .79,
+            L.cx > w * .55 ? w * .252 : Infinity);
+          const density = Math.min(1, 12 / shown.length);
+          const ringY = L.top + H * .51, tilt = Math.min(.36*H, .12*H + reach*.62);
+          if (s > .08) {
+            g.save();
+            g.translate(L.cx, ringY);
+            g.rotate(-.105);
+            g.lineWidth = .8;
+            g.strokeStyle = theme === "pink" ? "#ffd3e9" : theme === "green" ? "#ffe3ae" : "#bee7ff";
+            for (let i=0; i<2; i++) {
+              g.globalAlpha = alpha * s * (.16 - .09*i);
+              g.beginPath();
+              g.ellipse(0,0,reach*(1+i*.05),tilt*(1-i*.09),-.035*i,0,Math.PI*2);
+              g.stroke();
+            }
+            g.restore();
+          }
+          targets = shown.map((item, i) => {
+            const row = (i + .55) / shown.length;
+            const a = i * 2.39996 + rot + t * .013;
+            const phi = i * Math.PI * 2 / shown.length + rot * .87 + t * .043 - .25;
+            const z = Math.cos(a), near = Math.cos(phi), sin = Math.sin(phi);
+            const depth = z * (1-s) + near*s;
+            const x = L.cx + (1-s)*Math.sin(a)*H*(.069+row*.24) +
+              s*(.994*sin*reach+.105*near*tilt);
+            const y = (1-s)*(L.top + H*(.235+row*.65-z*.018)) +
+              s*(ringY + .994*near*tilt - .105*sin*reach + Math.sin(t*.62+i*2.4)*H*.011);
+            const full = Math.min(H*(.093 + z*.013 + s*.086),w*(.11+s*.068)) *
+              (1+s*(near*.24-.04)) * (1+s*(density-1));
+            const bead = Math.min(full, Math.max(22,H*(.06+.009*z)));
+            const width = bead*glass + full*(1-glass);
+            const height = width * (.71+.29*glass);
+            return {item,x,y,width,height,radius: glass > .01 ? height*.5*glass : 0,
+              angle: .09*Math.sin(a) + s*.09*sin, depth};
+          }).sort((a,b)=>a.depth-b.depth);
           for (const p of targets) {
             g.save();
-            g.globalAlpha = alpha;
+            g.globalAlpha = alpha * (1 - s * .19 * (1 - p.depth));
             g.translate(p.x, p.y);
             g.rotate(p.angle);
             const { width: W, height: J } = p;
             const m = Math.max(1, W * 0.039);
             const img = p.item.image;
             if (p.radius > 0) {
-              const rim = theme === "pink" ? "#ffd3e7" : "#c2e6ff";
-              const size = Math.min(img.width, img.height * W / J);
-              const crop = size * J / W;
+              const rim = "rgb(" + Math.round(194+61*pink) + " " + Math.round(230-19*pink) + " " + Math.round(255-24*pink) + ")";
               g.strokeStyle = rim;
               g.lineWidth = .9;
               g.beginPath();
-              g.arc(0, -J/2-2, 2.35, 0, Math.PI * 2);
+              g.arc(0, -J/2-2, 2.35*glass, 0, 2*Math.PI);
               g.stroke();
-              g.beginPath();
-              g.roundRect(-W/2, -J/2, W, J, p.radius);
+              const outline = new Path2D();
+              outline.roundRect(-W/2,-J/2,W,J,p.radius);
               g.save();
-              g.clip();
-              g.drawImage(img,(img.width-size)/2,(img.height-crop)/2,size,crop,-W/2,-J/2,W,J);
-              const shine = g.createRadialGradient(-W*.21,-J*.29,0,0,0,W*.54);
-              shine.addColorStop(0,"#ffffffc4");
-              shine.addColorStop(.26,rim+"33");
-              shine.addColorStop(.68,"#162b5018");
-              shine.addColorStop(1,rim+"b0");
+              g.clip(outline);
+              const crop = Math.min(img.width, img.height * W / J), cropH = crop * J / W;
+              g.drawImage(img,(img.width-crop)/2,(img.height-cropH)/2,crop,cropH,-W/2,-J/2,W,J);
+              g.globalAlpha *= glass;
+              g.drawImage(glassPhoto(p.item), -W/2,-J/2,W,J);
+              const shine = g.createRadialGradient(-W*.19,-J*.28,0,0,0,W*.515);
+              shine.addColorStop(0,"#ffffffbb");
+              shine.addColorStop(.24,"#dbf9ff26");
+              shine.addColorStop(.52,"#162b5006");
+              shine.addColorStop(.84,"#06163752");
+              shine.addColorStop(.975,"#c7f1ff95");
+              shine.addColorStop(1,"#ffffffca");
               g.fillStyle = shine;
               g.fillRect(-W/2,-J/2,W,J);
+              const glint = .1*Math.sin(t*.79+p.angle*26);
+              g.fillStyle = "#ffffffc7";
+              g.beginPath();
+              g.ellipse(W*(-.18+glint),-J*.29,W*.102,J*.041,-.48,0,Math.PI*2);
+              g.fill();
+              g.beginPath();
+              g.ellipse(0,0,W*.394,J*.397,0,.52+glint,1.56+glint);
+              g.strokeStyle = "#fff9";
+              g.stroke();
               g.restore();
               g.shadowColor = rim;
               g.shadowBlur = 4;
-              g.stroke();
+              g.stroke(outline);
               g.restore();
               continue;
             }
@@ -2467,192 +3036,32 @@ function createCrystalTree() {
         }
         return { items, draw, add, hit };
       }
-      function createGestureControl({ video, onStatus, onPose, onTurn, onFrame }) {
-        const visionAssets = new URL("./assets/vision", document.baseURI).href;
-        const modelUrl =
-          "./assets/vision/hand_landmarker.task";
-        let active = null;
-
-        function release() {
-          const run = active;
-          if (!run) return;
-          active = null;
-          clearTimeout(run.timer);
-          cancelAnimationFrame(run.frame);
-          video.pause();
-          video.srcObject = null;
-          run.stream?.getTracks().forEach((track) => track.stop());
-          run.model?.close();
-          onFrame?.(null);
-        }
-        function stop() {
-          release();
-          onStatus("off", "手势已关闭");
-        }
-        function fail(run, message) {
-          if (active !== run) return;
-          release();
-          onStatus("error", message);
-        }
-        function deadline(run, ms, message) {
-          clearTimeout(run.timer);
-          run.timer = setTimeout(() => fail(run, message), ms);
-        }
-
-        function classify(points) {
-          const d = (a, b) =>
-            Math.hypot(
-              points[a].x - points[b].x,
-              points[a].y - points[b].y,
-              points[a].z - points[b].z,
-            );
-          const palm = Math.max(d(5, 17), d(0, 9) * 0.8, 0.00001);
-          const straight = [8, 12, 16, 20].map(
-            (tip) =>
-              d(tip, 0) > d(tip - 2, 0) * 1.12 && d(tip, tip - 3) > d(tip - 2, tip - 3) * 1.45,
-          );
-          const [index, middle, ring, pinky] = straight;
-          if (d(4, 8) < palm * 0.32 && (middle || ring || pinky)) return "photo";
-          if (index && middle && !ring && !pinky) return "wish";
-          if (straight.every(Boolean)) return "spread";
-          if (straight.every((value) => !value)) return "tree";
-          return "";
-        }
-
-        async function toggle() {
-          if (active) return stop();
-          if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-            onStatus("error", "请在支持摄像头的浏览器中，通过 HTTPS 或 localhost 开启手势");
-            return;
-          }
-          const run = { timer: 0, frame: 0, stream: null, model: null };
-          active = run;
-          let phase = "camera";
-          try {
-            onStatus("loading", "请允许使用摄像头");
-            deadline(run, 45000, "摄像头授权超时，可以重试或使用按钮");
-            const stream = await navigator.mediaDevices.getUserMedia({
-              audio: false,
-              video: {
-                facingMode: "user",
-                width: { ideal: 480 },
-                height: { ideal: 360 },
-                frameRate: { ideal: 20, max: 30 },
-              },
-            });
-            if (active !== run) {
-              stream.getTracks().forEach((track) => track.stop());
-              return;
-            }
-            run.stream = stream;
-            stream
-              .getVideoTracks()[0]
-              ?.addEventListener("ended", () => fail(run, "摄像头连接已中断，可以重新开启"), {
-                once: true,
-              });
-            video.muted = true;
-            video.playsInline = true;
-            video.srcObject = stream;
-            await video.play();
-            if (active !== run) return;
-
-            phase = "model";
-            onStatus("loading", "正在加载手势模型…");
-            deadline(run, 240000, "手势模型加载超时，请检查网络或使用按钮");
-            const { FilesetResolver, HandLandmarker } = await import(visionAssets + "/vision_bundle.js");
-            if (active !== run) return;
-            const files = await FilesetResolver.forVisionTasks(visionAssets + "/wasm");
-            if (active !== run) return;
-            const model = await HandLandmarker.createFromOptions(files, {
-              baseOptions: { modelAssetPath: modelUrl, delegate: "CPU" },
-              runningMode: "VIDEO",
-              numHands: 1,
-              minHandDetectionConfidence: 0.55,
-              minTrackingConfidence: 0.55,
-            });
-            if (active !== run) {
-              model.close();
-              return;
-            }
-            run.model = model;
-            clearTimeout(run.timer);
-            onStatus("on", "手势已开启");
-
-            let lastTime = -1,
-              nextRead = 0,
-              candidate = "",
-              since = 0,
-              held = "";
-            let previousX = null;
-            function frame(now) {
-              if (active !== run) return;
-              if (now >= nextRead && video.readyState >= 2 && video.currentTime !== lastTime) {
-                nextRead = now + 85;
-                lastTime = video.currentTime;
-                try {
-                  const result = model.detectForVideo(video, now);
-                  const points = result.landmarks?.[0];
-                  onFrame?.(points || null);
-                  const pose = points ? classify(result.worldLandmarks?.[0] || points) : "";
-                  if (pose !== candidate) {
-                    candidate = pose;
-                    since = now;
-                  }
-                  if (now - since >= (pose ? 220 : 350) && pose !== held) {
-                    held = pose;
-                    if (held) onPose(held);
-                  }
-                  if (points && pose === "spread" && held === "spread") {
-                    const x = (points[0].x + points[9].x) / 2;
-                    if (previousX !== null) {
-                      const dx = previousX - x;
-                      if (Math.abs(dx) > 0.006 && Math.abs(dx) < 0.18) onTurn?.(dx * 3.4);
-                    }
-                    previousX = x;
-                  } else previousX = null;
-                } catch {
-                  fail(run, "手势识别已中断，可以重试或使用按钮");
-                  return;
-                }
-              }
-              if (active === run) run.frame = requestAnimationFrame(frame);
-            }
-            run.frame = requestAnimationFrame(frame);
-          } catch (error) {
-            const message =
-              phase === "model"
-                ? "手势模型未能加载，请检查网络或使用按钮"
-                : error.name === "NotAllowedError"
-                  ? "摄像头未获授权，仍可使用按钮互动"
-                  : error.name === "NotFoundError"
-                    ? "未检测到摄像头，仍可使用按钮互动"
-                    : "摄像头无法启动，请检查设备或使用按钮";
-            fail(run, message);
-          }
-        }
-        window.addEventListener("pagehide", () => {
-          if (active) stop();
-        });
-        return { toggle, stop };
-      }
       // Scene and interaction.
       const el = (id) => document.getElementById(id);
       const scene = el("scene"),
         app = el("app"),
         ctx = scene.getContext("2d", { alpha: false });
-      const tree = createWinterTree(),
-        crystal = createCrystalTree(),
+      let tree = null;
+      const crystal = createCrystalTree(),
         cards = createMemoryCards(),
         night = createNightSky();
       const memory = el("memory"),
         wish = el("wish");
       const motion = matchMedia("(prefers-reduced-motion: reduce)");
       let theme = "blue", intro = motion.matches ? crystal.duration : 0;
+      let cleanMode = false;
+      let pinkMix = 0, greenMix = 0, transition = null, transfer = null;
       const swatches = document.querySelectorAll(".colors button");
       const finishIntro = () => { intro = crystal.duration; };
       for (const button of swatches) {
         button.onclick = () => {
-          theme = button.dataset.theme;
+          const target = button.dataset.theme;
+          if (target === theme) { finishIntro(); return; }
+          const toGreen = target === "green" ? 1 : 0;
+          const toPink = toGreen ? pinkMix : target === "pink" ? 1 : 0;
+          if (greenMix === 1) pinkMix = toPink;
+          transition = {elapsed: 0, fromPink: pinkMix, fromGreen: greenMix, toGreen, toPink};
+          theme = target;
           document.body.dataset.color = theme;
           for (const b of swatches) b.setAttribute("aria-pressed", String(b === button));
           el("replay").hidden = theme === "green";
@@ -2689,12 +3098,17 @@ function createCrystalTree() {
         el("status").textContent = message;
         if (ms) toastTimer = setTimeout(() => (el("status").textContent = ""), ms);
       }
-      function compose() {
+      let resizeFrame = 0, bakeTimer = 0, pixelRatio = 0;
+      function compose(force = false) {
+        const ratio = Math.min(window.devicePixelRatio || 1, 1.75);
+        const w = app.clientWidth, h = app.clientHeight;
+        if (!w || !h || (!force && w === width && h === height && ratio === pixelRatio)) return;
+        const first = !layout;
         lastPaint = null;
         crystal.observeFrame(0);
-        width = app.clientWidth;
-        height = app.clientHeight;
-        const ratio = Math.min(window.devicePixelRatio || 1, 1.75);
+        width = w;
+        height = h;
+        pixelRatio = ratio;
         scene.width = Math.max(1, Math.round(width * ratio));
         scene.height = Math.max(1, Math.round(height * ratio));
         ctx.setTransform(
@@ -2713,8 +3127,53 @@ function createCrystalTree() {
         const size = Math.max(85, Math.min(ground - top, narrow ? width * 1.31 : width * 0.66));
         top += Math.max(0, (ground - top - size) * 0.45);
         layout = { cx: width * (narrow ? 0.5 : 0.62), top: top, height: size };
-        night.bake(width, height, layout);
+        if (cleanMode) {
+          const tall = Math.min(height * .84, width * 1.38);
+          layout = {cx: width * .5, top: (height - tall) * .5, height: tall};
+        }
+        clearTimeout(bakeTimer);
+        const bake = () => {
+          night.bake(width, height, layout);
+          lastPaint = null;
+        };
+        if (first || force) bake();
+        else bakeTimer = setTimeout(bake, 145);
         if (!frameId && !document.hidden) frameId = requestAnimationFrame(render);
+      }
+      function resizeScene() {
+        if (!resizeFrame) resizeFrame = requestAnimationFrame(() => {
+          resizeFrame = 0;
+          compose();
+        });
+      }
+      // Use a single particle pass for blue/pink and a temporary layer only when crossing green.
+      function drawTree() {
+        const args = [width, height, time, spread, rotation, layout];
+        if (greenMix > 0) tree ??= createWinterTree();
+        if (greenMix === 1) {
+          tree.draw(ctx, ...args);
+          return 1;
+        }
+        if (greenMix === 0) {
+          return crystal.draw(ctx, ...args, intro, theme, pinkMix);
+        }
+        transfer ??= document.createElement("canvas");
+        const r = Math.min(pixelRatio, 1.3);
+        const w = Math.max(1,Math.round(width*r)), h = Math.max(1,Math.round(height*r));
+        if (transfer.width !== w || transfer.height !== h) {
+          transfer.width = w;
+          transfer.height = h;
+        }
+        const layer = transfer.getContext("2d", {alpha:false});
+        layer.setTransform(w/width,0,0,h/height,0,0);
+        layer.drawImage(scene,0,0,width,height);
+        tree.draw(layer,...args);
+        const light = crystal.draw(ctx,...args,intro,theme,pinkMix);
+        ctx.save();
+        ctx.globalAlpha = greenMix;
+        ctx.drawImage(transfer,0,0,width,height);
+        ctx.restore();
+        return light + (1-light)*greenMix;
       }
       let lastPaint = null;
       function render(now) {
@@ -2723,6 +3182,21 @@ function createCrystalTree() {
         const dt = Math.min(0.05, elapsed);
         last = now;
         const reduce = motion.matches;
+        if (transition) {
+          const tx = transition;
+          tx.elapsed += elapsed;
+          const a = reduce ? 1 : Math.min(1, tx.elapsed / .82);
+          const f = a*a*(3-2*a);
+          pinkMix = tx.fromPink + (tx.toPink - tx.fromPink)*f;
+          greenMix = tx.fromGreen + (tx.toGreen - tx.fromGreen)*f;
+          if (a === 1) {
+            pinkMix = tx.toPink;
+            greenMix = tx.toGreen;
+            transition = null;
+            if (transfer) transfer.width = transfer.height = 1;
+            transfer = null;
+          }
+        }
         const animatingParticles = !reduce && theme !== "green" && !memory.open && !wish.open;
         crystal.observeFrame(animatingParticles ? elapsed : 0);
         if (!memory.open && !wish.open) {
@@ -2748,6 +3222,8 @@ function createCrystalTree() {
           time,
           intro,
           theme,
+          pinkMix,
+          greenMix,
           spread,
           rotation,
           cards.items.length,
@@ -2761,11 +3237,9 @@ function createCrystalTree() {
           return;
         }
         lastPaint = view;
-        night.draw(ctx, width, height, time, spread, rotation, layout);
-        let opacity = 1;
-        if (theme === "green") tree.draw(ctx, width, height, time, spread, rotation, layout);
-        else opacity = crystal.draw(ctx, width, height, time, spread, rotation, layout, intro, theme);
-        cards.draw(ctx, width, height, time, spread, rotation, layout, theme, opacity);
+        night.draw(ctx, width, height, time, spread, rotation, layout, theme);
+        const opacity = drawTree();
+        cards.draw(ctx, width, height, time, spread, rotation, layout, theme, opacity, greenMix, pinkMix);
         if (handPoint && !memory.open && !wish.open) {
           ctx.save();
           ctx.strokeStyle = "#ffdc97";
@@ -2792,26 +3266,53 @@ function createCrystalTree() {
       function refreshCount() {
         el("count").textContent = String(cards.items.length).padStart(2, "0") + " 张回忆";
       }
+      const previewCanvas = el("preview");
+      let cancelDecode = null;
+      function resetPreview() {
+        cancelDecode?.();
+        cancelDecode = null;
+        previewCanvas.width = previewCanvas.height = 1;
+      }
+      memory.addEventListener("close", () => { if (!memory.open) resetPreview(); });
+      function paintPreview(img) {
+        const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+        const scale = Math.min(1, 1600 / Math.max(iw, ih));
+        previewCanvas.width = Math.max(1, Math.round(iw * scale));
+        previewCanvas.height = Math.max(1, Math.round(ih * scale));
+        previewCanvas.getContext("2d").drawImage(img, 0, 0, previewCanvas.width, previewCanvas.height);
+        memory.style.setProperty("--photo-ratio", String(iw / ih));
+      }
       function showPhoto(i) {
         const all = cards.items;
         current = ((i % all.length) + all.length) % all.length;
-        const item = all[current],
-          img = item.image,
-          canvas = el("preview"),
-          g = canvas.getContext("2d");
-        const iw = img.naturalWidth || img.width,
-          ih = img.naturalHeight || img.height;
-        g.fillStyle = "#172723";
-        g.fillRect(0, 0, canvas.width, canvas.height);
-        const k = Math.min(canvas.width / iw, canvas.height / ih),
-          dw = iw * k,
-          dh = ih * k;
-        g.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+        const item = all[current];
+        resetPreview();
+        // Always show the thumbnail immediately. Cancel any earlier decode on fast swipes.
+        paintPreview(item.image);
         el("caption").textContent = item.title;
+        el("caption").title = item.title;
+        previewCanvas.setAttribute("aria-label", item.title);
         el("sequence").textContent =
           String(current + 1).padStart(2, "0") + " / " + String(all.length).padStart(2, "0");
         if (wish.open) wish.close();
         if (!memory.open) memory.showModal();
+        if (!item.file) return;
+        const img = new Image(), url = URL.createObjectURL(item.file);
+        img.decoding = "async";
+        const release = () => {
+          img.onload = img.onerror = null;
+          URL.revokeObjectURL(url);
+          img.removeAttribute("src");
+          if (cancelDecode === release) cancelDecode = null;
+        };
+        cancelDecode = release;
+        img.onload = () => {
+          try {
+            if (memory.open && cancelDecode === release) paintPreview(img);
+          } finally { release(); }
+        };
+        img.onerror = release;
+        img.src = url;
       }
       function showWish() {
         if (memory.open) memory.close();
@@ -2836,7 +3337,26 @@ function createCrystalTree() {
       el("greet").onclick = showWish;
       el("prev").onclick = () => showPhoto(current - 1);
       el("next").onclick = () => showPhoto(current + 1);
+      const sceneLabel = scene.getAttribute("aria-label");
+      function setClean(enabled) {
+        if (cleanMode === enabled || memory.open || wish.open) return;
+        if (enabled) hands?.stop();
+        cleanMode = enabled;
+        app.classList.toggle("clean",enabled);
+        el("clean").setAttribute("aria-pressed",String(enabled));
+        scene.setAttribute("aria-label",enabled ? "纯净模式，轻点画面或按 Esc 退出，拖动可旋转。" : sceneLabel);
+        pendingPhoto = null;
+        if (enabled) scene.focus({preventScroll:true});
+        compose(true);
+      }
+      el("clean").onclick = () => setClean(true);
       window.addEventListener("keydown", (ev) => {
+        if (cleanMode && ["Escape","Enter"," "].includes(ev.key)) {
+          ev.preventDefault();
+          setClean(false);
+          el("clean").focus({preventScroll:true});
+          return;
+        }
         if (memory.open && ["ArrowLeft", "ArrowRight"].includes(ev.key)) {
           ev.preventDefault();
           showPhoto(current + (ev.key === "ArrowRight" ? 1 : -1));
@@ -2861,10 +3381,11 @@ function createCrystalTree() {
         const r = scene.getBoundingClientRect();
         return { x: ev.clientX - r.left, y: ev.clientY - r.top };
       }
-      let pendingPhoto = null;
+      let pendingPhoto = null, cleanTap = false;
       scene.addEventListener("pointerdown", (ev) => {
         if (!ev.isPrimary || ev.button !== 0) return;
         pendingPhoto = null;
+        cleanTap = false;
         const pt = position(ev);
         drag = {
           id: ev.pointerId,
@@ -2904,7 +3425,8 @@ function createCrystalTree() {
         const pt = position(ev);
         const tap = ev.type === "pointerup" && !drag.moved &&
           Math.hypot(pt.x - drag.x, pt.y - drag.y) <= 5;
-        pendingPhoto = tap ? drag.photo : null;
+        cleanTap = tap && cleanMode;
+        pendingPhoto = tap && !cleanMode ? drag.photo : null;
         if (performance.now() - drag.at > 90 || ev.type !== "pointerup") spin = 0;
         drag = null;
         scene.style.cursor = pendingPhoto ? "pointer" : "grab";
@@ -2916,18 +3438,24 @@ function createCrystalTree() {
       scene.addEventListener("lostpointercapture", release);
       // Opening on pointerup lets the same touch's click land inside the new dialog.
       scene.addEventListener("click", () => {
+        if (cleanMode) {
+          if (cleanTap) setClean(false);
+          cleanTap = false;
+          return;
+        }
         const photo = pendingPhoto;
         pendingPhoto = null;
         if (photo) showPhoto(cards.items.indexOf(photo));
       });
       el("upload").onclick = () => el("files").click();
-      function readPhoto(file) {
+      function readThumbnail(file) {
         return new Promise((resolve, reject) => {
           const url = URL.createObjectURL(file),
             img = new Image();
+          img.decoding = "async";
           img.onload = () => {
             try {
-              const ratio = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+              const ratio = Math.min(1, 240 / Math.max(img.naturalWidth, img.naturalHeight));
               const c = document.createElement("canvas");
               c.width = Math.max(1, Math.round(img.naturalWidth * ratio));
               c.height = Math.max(1, Math.round(img.naturalHeight * ratio));
@@ -2937,6 +3465,7 @@ function createCrystalTree() {
               reject(e);
             } finally {
               URL.revokeObjectURL(url);
+              img.removeAttribute("src");
             }
           };
           img.onerror = () => {
@@ -2950,14 +3479,19 @@ function createCrystalTree() {
         const files = Array.from(ev.target.files);
         ev.target.value = "";
         if (!files.length) return;
-        let added = 0;
+        if (el("upload").disabled) return;
+        el("upload").disabled = true;
+        let added = 0, processed = 0;
         for (const f of files) {
+          processed++;
+          if (files.length > 2) say("正在整理照片  " + processed + " / " + files.length, 0);
           try {
-            const img = await readPhoto(f);
-            cards.add(img, f.name.replace(/\.[^.]+$/, ""));
+            const img = await readThumbnail(f);
+            cards.add(img, f.name.replace(/\.[^.]+$/, ""), f);
             added++;
           } catch {}
         }
+        el("upload").disabled = false;
         refreshCount();
         say(
           added
@@ -2968,7 +3502,7 @@ function createCrystalTree() {
             : "未能读取图片，请选择 JPG、PNG 或 WebP 照片",
         );
         if (added) {
-          current = cards.items.length - added;
+          if (!memory.open) current = cards.items.length - added;
           gatherOrScatter(true);
         }
       };
@@ -3007,7 +3541,7 @@ function createCrystalTree() {
         }
         return current;
       }
-      const hands = createGestureControl({
+      const hands = typeof createGestureControl === "function" ? createGestureControl({
         video: el("webcam"),
         onStatus(mode, message) {
           const active = mode === "on",
@@ -3052,8 +3586,9 @@ function createCrystalTree() {
             frozenRotationUntil = performance.now() + 500;
           }
         },
-      });
-      el("gesture").onclick = () => hands.toggle();
+      }) : null;
+      if (hands) el("gesture").onclick = () => hands.toggle();
+      else el("gesture").hidden = true;
       el("full").hidden = !document.fullscreenEnabled;
       el("full").onclick = async () => {
         try {
@@ -3075,7 +3610,8 @@ function createCrystalTree() {
           last = 0;
         } else if (!frameId) frameId = requestAnimationFrame(render);
       });
-      window.addEventListener("resize", compose);
+      window.addEventListener("resize", resizeScene);
+      if ("ResizeObserver" in window) new ResizeObserver(resizeScene).observe(app);
       refreshCount();
       compose();
     </script>
